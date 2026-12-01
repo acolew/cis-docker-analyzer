@@ -8,7 +8,7 @@ Automated pipeline that extracts Key Data Elements (KDEs) and security requireme
 | :--- | :--- | :--- |
 | Alexander Withrow | 904363070 | [acw0164@auburn.edu] |
 | Hardy Helms | [Banner ID 2] | [email2@auburn.edu] |
-| Andrew Amos | [Banner ID 3] | [email3@auburn.edu] |
+| Andrew Amos | 904286429 | [aja0102@auburn.edu] |
 
 ## LLM Used (Task-1)
 

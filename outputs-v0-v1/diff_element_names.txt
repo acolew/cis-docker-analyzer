@@ -1,1 +1,18 @@
-NO DIFFERENCES IN REGARDS TO ELEMENT NAMES
+Account Management
+COPY
+Container Runtime Configuration
+Container Security
+Content Trust
+General
+Maintain Secure Images
+Network Configuration
+Perform Automated Vulnerability Scans of Internal Enterprise Assets
+Run Docker Content Trust
+Secrets
+Security
+Security Operations
+System Configuration
+Uninstall or Disable Unnecessary Services on Enterprise Assets and Software
+Use Standard Hardening Configuration Templates
+Verify That Acquired Software is Still Supported
+Version Control

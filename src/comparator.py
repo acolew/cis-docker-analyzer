@@ -30,7 +30,7 @@ def _normalize_kde_structure(raw_data: Any) -> dict[str, list[str]]:
                 normalized.setdefault(name, []).extend(reqs)
             continue
 
-        for _, payload in entry.items():
+        for key, payload in entry.items():
             name = ""
             reqs: list[str] = []
             if isinstance(payload, list):
@@ -40,11 +40,21 @@ def _normalize_kde_structure(raw_data: Any) -> dict[str, list[str]]:
                             name = str(sub["name"]).strip()
                         if "requirements" in sub and isinstance(sub["requirements"], list):
                             reqs.extend(str(r).strip() for r in sub["requirements"] if str(r).strip())
+                    elif sub is not None and str(sub).strip():
+                        reqs.append(str(sub).strip())
+                if not name:
+                    name = str(key).strip()
             elif isinstance(payload, dict):
                 if payload.get("name") is not None:
                     name = str(payload["name"]).strip()
                 if isinstance(payload.get("requirements"), list):
                     reqs.extend(str(r).strip() for r in payload["requirements"] if str(r).strip())
+                if not name:
+                    name = str(key).strip()
+            else:
+                name = str(key).strip()
+                if isinstance(payload, str) and payload.strip():
+                    reqs.append(payload.strip())
 
             if name:
                 normalized.setdefault(name, []).extend(reqs)

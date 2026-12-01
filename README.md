@@ -4,11 +4,11 @@ Automated pipeline that extracts Key Data Elements (KDEs) and security requireme
 
 ## Team Members
 
-| Name | Banner ID | University Email |
+| Name | Banner ID | Email |
 | :--- | :--- | :--- |
-| [Student Name 1] | [Banner ID 1] | [email1@university.edu] |
-| [Student Name 2] | [Banner ID 2] | [email2@university.edu] |
-| [Student Name 3] | [Banner ID 3] | [email3@university.edu] |
+| Alexander Withrow | 904363070 | [acw0164@auburn.edu] |
+| Hardy Helms | [Banner ID 2] | [email2@auburn.edu] |
+| Andrew Amos | [Banner ID 3] | [email3@auburn.edu] |
 
 ## LLM Used (Task-1)
 

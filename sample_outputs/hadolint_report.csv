@@ -1,0 +1,3 @@
+FilePath,DefaultSeverity,RULEID,COUNT
+sample/Dockerfile,warning,DL3008,1
+sample/Dockerfile,warning,DL3018,1

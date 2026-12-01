@@ -1,0 +1,1828 @@
+*LLM Name*
+google/gemma-3-1b-it
+*Prompt Used*
+You are a container security compliance analyst.
+Analyze the following security requirements document (docker-cis-v0) and extract all Key Data Elements (KDEs) related to Dockerfiles and container image build configuration, along with their mapped security requirements.
+
+Return ONLY valid YAML using this exact nested structure:
+- element1:
+  - name: <KDE name>
+  - requirements:
+    - <requirement 1>
+    - <requirement 2>
+
+Document Content:
+4 Container Images and Build File Configuration 
+Container base images and build files govern the fundamentals of how a container 
+instance from a particular image would behave. Ensuring that you are using proper 
+base images and appropriate build files can be very important for building your 
+containerized infrastructure. Below are some of the recommendations that you should 
+follow for container base images and build files to ensure that your containerized 
+infrastructure is secure.
+Page 140 
+4.1 Ensure that a user for the container has been created 
+(Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+Containers should run as a non-root user. 
+Rationale: 
+It is good practice to run the container as a non-root user, where possible. This can be 
+done either via the USER directive in the Dockerfile or through gosu or similar where 
+used as part of the CMD or ENTRYPOINT directives. 
+Impact: 
+Running as a non-root user can present challenges where you wish to bind mount 
+volumes from the underlying host. In this case, care should be taken to ensure that the 
+user running the contained process can read and write to the bound directory, according 
+to their requirements. 
+Audit: 
+You should run the following command 
+docker ps --quiet | xargs --max-args=1 -I{} docker exec {} cat /proc/1/status 
+| grep '^Uid:' | awk '{print $3}' 
+This should return the effective UID for each container and where it returns 0, it 
+indicates that the container process is running as root. 
+Note that some services may start as the root user and then starts all other related 
+processes as an unprivileged user. 
+Remediation: 
+You should ensure that the Dockerfile for each container image contains the information 
+below: 
+USER <username or ID> 
+In this case, the user name or ID refers to the user that was found in the container base 
+image. If there is no specific user created in the container base image, then make use 
+of the useradd command to add a specific user before the USER instruction in the 
+Dockerfile. 
+For example, add the below lines in the Dockerfile to create a user in the container:
+Page 141 
+RUN useradd -d /home/username -m -s /bin/bash username 
+USER username  
+Note: If there are users in the image that are not needed, you should consider deleting 
+them. After deleting those users, commit the image and then generate new instances of 
+the containers. 
+Alternatively, if it is not possible to set the USER directive in the Dockerfile, a script 
+running as part of the CMD or ENTRYPOINT sections of the Dockerfile should be used to 
+ensure that the container process switches to a non-root user. 
+Default Value: 
+By default, containers are run with root privileges and also run as the root user inside 
+the container. 
+References: 
+1. https://docs.docker.com/engine/reference/builder/#user 
+2. https://docs.docker.com/engine/reference/run/#user 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+5 Account Management 
+ Use processes and tools to assign and manage authorization to credentials for 
+user accounts, including administrator accounts, as well as service accounts, to 
+enterprise assets and software. 
+   
+v7 4 Controlled Use of Administrative Privileges  Controlled Use of Administrative Privileges
+Page 142 
+4.2 Ensure that containers use only trusted base images (Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+You should ensure that container images you use are either written from scratch or are 
+based on another established and trusted base image downloaded over a secure 
+channel. 
+Rationale: 
+Official repositories contain Docker images curated and optimized by the Docker 
+community or by their vendor. There is no guarantee that these images are safe and do 
+not contain security vulnerabilities or malicious code. Caution should therefore be 
+exercised when obtaining container images from Docker and third parties and running 
+these images should be reviewed in line with organizational security policy. 
+Impact: 
+None. 
+Audit: 
+You should review what Docker images are present on the host by executing the 
+command below: 
+docker images 
+This command lists all the container images that are currently available for use on the 
+Docker host. You should then review the origin of each image and review its contents in 
+line with your organization's security policy. 
+You can use the command below to review the history of commits to the image. 
+docker history <imageName> 
+Remediation: 
+The following procedures are useful for establishing trust for a specific image. 
+• Configure and use Docker Content trust. 
+• View the history of each Docker image to evaluate its risk, dependent on the 
+sensitivity of the application you wish to deploy using it. 
+• Scan Docker images for vulnerabilities at regular intervals. 
+Default Value: 
+Not Applicable.
+Page 143 
+References: 
+1. https://docs.docker.com/engine/reference/commandline/pull/ 
+2. https://registry.hub.docker.com/ 
+3. https://access.redhat.com/blogs/766093/posts/1976473 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+16.7 Use Standard Hardening Configuration Templates for 
+Application Infrastructure 
+ Use standard, industry-recommended hardening configuration templates for 
+application infrastructure components. This includes underlying servers, databases, 
+and web servers, and applies to cloud containers, Platform as a Service (PaaS) 
+components, and SaaS components. Do not allow in-house developed software to 
+weaken configuration hardening. 
+ ● ● 
+v7 
+5.2 Maintain Secure Images 
+ Maintain secure images or templates for all systems in the enterprise based on 
+the organization's approved configuration standards. Any new system deployment 
+or existing system that becomes compromised should be imaged using one of 
+those images or templates. 
+ ● ●
+Page 144 
+4.3 Ensure that unnecessary packages are not installed in the 
+container (Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+Containers should have as small a footprint as possible, and should not contain 
+unnecessary software packages which could increase their attack surface. 
+Rationale: 
+Unnecessary software should not be installed into containers, as doing so increases 
+their attack surface. Only packages strictly necessary for the correct operation of the 
+application being deployed should be installed. 
+Impact: 
+None. 
+Audit: 
+List all the running instances of containers by executing the command below: 
+docker ps --quiet 
+For each container instance, execute the relevant command for listing all installed 
+packages, e.g.: 
+docker exec $INSTANCE_ID rpm -qa 
+The command above lists the packages installed. You should review the list and ensure 
+that everything installed is actually required. 
+Remediation: 
+You should not install anything within the container that is not required. 
+You should consider using a minimal base image rather than the standard Centos, 
+Debian, or Red Hat images if you can. Some of the options available include BusyBox 
+and Alpine. 
+Not only can this trim your image size considerably, but there would also be fewer 
+pieces of software which could contain vectors for attack. 
+Default Value: 
+Not Applicable. 
+References: 
+1. https://docs.docker.com/develop/develop-images/baseimages/
+Page 145 
+2. https://jpetazzo.github.io/2020/02/01/quest-minimal-docker-images-part-1/ 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+4.8 Uninstall or Disable Unnecessary Services on 
+Enterprise Assets and Software 
+ Uninstall or disable unnecessary services on enterprise assets and software, 
+such as an unused file sharing service, web application module, or service 
+function. 
+ ● ● 
+v7 
+5.2 Maintain Secure Images 
+ Maintain secure images or templates for all systems in the enterprise based on 
+the organization's approved configuration standards. Any new system deployment 
+or existing system that becomes compromised should be imaged using one of 
+those images or templates. 
+ ● ●
+Page 146 
+4.4 Ensure images are scanned and rebuilt to include security 
+patches (Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+Images should be scanned frequently for any vulnerabilities. You should rebuild all 
+images to include these patches and then instantiate new containers from them. 
+Rationale: 
+Vulnerabilities are loopholes or bugs that can be exploited by hackers or malicious 
+users, and security patches are updates to resolve these vulnerabilities. Image 
+vulnerability scanning tools can be use to find vulnerabilities in images and then check 
+for available patches to mitigate these. Patches update the system to a more recent 
+code base which does not contain these problems, and being on a supported version of 
+the code base is very important, as vendors do not tend to supply patches for older 
+versions which have gone out of support. Security patches should be evaluated before 
+applying and patching should be implemented in line with the organization's IT Security 
+Policy. 
+Care should be taken with the results returned by vulnerability assessment tools, as 
+some will simply return results based on software banners, and these may not be 
+entirely accurate. 
+Impact: 
+None 
+Audit: 
+List all the running instances of containers by executing the command below: 
+docker ps --quiet  
+For each container instance, use the package manager within the container (assuming 
+there is one available) to check for the availability of security patches. 
+Alternatively, run image vulnerability assessment tools to scan all the images in your 
+environment. 
+Remediation: 
+Images should be re-built ensuring that the latest version of the base images are used, 
+to keep the operating system patch level at an appropriate level. Once the images have 
+been re-built, containers should be re-started making use of the updated images.
+Page 147 
+Default Value: 
+By default, containers and images are not updated automatically to address missing 
+operating system security patches. 
+References: 
+1. https://docs.docker.com/engine/reference/builder/#onbuild 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+7.5 Perform Automated Vulnerability Scans of Internal 
+Enterprise Assets 
+ Perform automated vulnerability scans of internal enterprise assets on a 
+quarterly, or more frequent, basis. Conduct both authenticated and 
+unauthenticated scans, using a SCAP-compliant vulnerability scanning tool. 
+ ● ● 
+v7 
+18.3 Verify That Acquired Software is Still Supported 
+ Verify that the version of all software acquired from outside your organization is 
+still supported by the developer or appropriately hardened based on developer 
+security recommendations. 
+ ● ●
+Page 148 
+4.5 Ensure Content trust for Docker is Enabled (Manual) 
+Profile Applicability: 
+•  Level 2 - Docker - Linux 
+Description: 
+Content trust is disabled by default and should be enabled in line with organizational 
+security policy. 
+Rationale: 
+Content trust provides the ability to use digital signatures for data sent to and received 
+from remote Docker registries. These signatures allow client-side verification of the 
+identity and the publisher of specific image tags and ensures the provenance of 
+container images. 
+Impact: 
+In an environment where DOCKER_CONTENT_TRUST is set, you are required to follow trust 
+procedures whilst working with the image related commands - build, create, pull, push 
+and run. You can use the --disable-content-trust flag to run individual operations on 
+tagged images without content trust on an as needed basis, but this defeats the 
+purpose of enabling content trust and therefore should be avoided wherever possible. 
+Note: Content trust is currently only available for users of the public Docker Hub. It is 
+currently not available for the Docker Trusted Registry or for private registries. 
+Audit: 
+You should execute the following command: 
+echo $DOCKER_CONTENT_TRUST  
+This should return a value of 1. 
+Remediation: 
+To enab
+
+*Prompt Type*
+zero-shot
+*LLM Output*
+```yaml
+- element1:
+  - name: Ensure that a user for the container has been created
+    requirements:
+      - Manual
+      - Profile Applicability:
+        - Level 1 - Docker - Linux
+        - Description: Containers should run as a non-root user.
+        - Rationale: It is good practice to run the container as a non-root user, where possible.
+        - Impact: None
+        - Audit: You should run the following command:
+          docker ps --quiet | xargs --max-args=1 -I{} docker exec {} cat /proc/1/status
+          | grep '^Uid:'
+          | awk '{print $3}'
+          This should return the effective UID for each container and where it returns 0, it indicates that the container process is running as root.
+          Note that some services may start as the root user and then starts all other related processes as an unprivileged user.
+          Remediation:
+            You should ensure that the Dockerfile for each container image contains the information
+            below:
+            USER <username or ID>
+            For example, add the below lines in the Dockerfile to create a user in the container:
+            RUN useradd -d /home/username -m -s /bin/bash username
+            USER username
+            Note: If there are users in the image that are not needed, you should consider deleting them.
+            After deleting those users, commit the image and then generate new instances of the containers.
+            Alternatively, if it is not possible to set the USER directive in the Dockerfile, a script
+            running as part of the CMD or ENTRYPOINT sections of the Dockerfile should be used to
+            ensure that the container process switches to a non-root user.
+            Default Value:
+            Not Applicable.
+  - name: Ensure that containers use only trusted base images (Manual)
+    requirements:
+      - Profile Applicability:
+        - Level 1 - Docker - Linux
+        - Description: You should ensure that container images you use are either written from scratch or are based on another established and trusted base image downloaded over a secure channel.
+        - Rationale: Official repositories contain Docker images curated and optimized by the Docker community or by their vendor.
+        - Impact: None
+        - Audit: You should review what Docker images are present on the host by executing the command below:
+          docker images
+        - Remediation:
+          Images should be re-built ensuring that the latest version of the base images are used,
+          to keep the operating system patch level at an appropriate level. Once the images have
+          been re-built, containers should be re-started making use of the updated images.
+  - name: Ensure that unnecessary packages are not installed in the container (Manual)
+    requirements:
+      - Profile Applicability:
+        - Level 1 - Docker - Linux
+        - Description: Containers should have as small a footprint as possible, and should not contain
+        - Unnecessary software should not be installed into containers, as doing so increases
+        - their attack surface.
+        - Rationale: Unnecessary software should not be installed into containers, as doing so increases
+        - their attack surface.
+        - Impact: None
+        - Audit: List all the running instances of containers by executing the command below:
+          docker ps --quiet
+        - Remediation:
+          Images should be re-built ensuring that the latest version of the base images are used,
+          to keep the operating system patch level at an appropriate level. Once the images have
+          been re-built, containers should be re-started making use of the updated images.
+```
+
+---
+*LLM Name*
+google/gemma-3-1b-it
+*Prompt Used*
+You are a container security compliance analyst.
+Extract Key Data Elements (KDEs) and their mapped requirements from the security document.
+
+Example Input:
+4.1 Ensure that a user for the container has been created. Containers should not run as root.
+4.9 Ensure that COPY is used instead of ADD in Dockerfiles.
+
+Example Output:
+- element1:
+  - name: Container User
+  - requirements:
+    - 4.1 Ensure that a user for the container has been created
+    - Containers should not run as root
+- element2:
+  - name: Dockerfile Copy Instruction
+  - requirements:
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles
+
+Now extract all KDEs and requirements from docker-cis-v0 using ONLY the YAML format above.
+
+Document Content:
+4 Container Images and Build File Configuration 
+Container base images and build files govern the fundamentals of how a container 
+instance from a particular image would behave. Ensuring that you are using proper 
+base images and appropriate build files can be very important for building your 
+containerized infrastructure. Below are some of the recommendations that you should 
+follow for container base images and build files to ensure that your containerized 
+infrastructure is secure.
+Page 140 
+4.1 Ensure that a user for the container has been created 
+(Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+Containers should run as a non-root user. 
+Rationale: 
+It is good practice to run the container as a non-root user, where possible. This can be 
+done either via the USER directive in the Dockerfile or through gosu or similar where 
+used as part of the CMD or ENTRYPOINT directives. 
+Impact: 
+Running as a non-root user can present challenges where you wish to bind mount 
+volumes from the underlying host. In this case, care should be taken to ensure that the 
+user running the contained process can read and write to the bound directory, according 
+to their requirements. 
+Audit: 
+You should run the following command 
+docker ps --quiet | xargs --max-args=1 -I{} docker exec {} cat /proc/1/status 
+| grep '^Uid:' | awk '{print $3}' 
+This should return the effective UID for each container and where it returns 0, it 
+indicates that the container process is running as root. 
+Note that some services may start as the root user and then starts all other related 
+processes as an unprivileged user. 
+Remediation: 
+You should ensure that the Dockerfile for each container image contains the information 
+below: 
+USER <username or ID> 
+In this case, the user name or ID refers to the user that was found in the container base 
+image. If there is no specific user created in the container base image, then make use 
+of the useradd command to add a specific user before the USER instruction in the 
+Dockerfile. 
+For example, add the below lines in the Dockerfile to create a user in the container:
+Page 141 
+RUN useradd -d /home/username -m -s /bin/bash username 
+USER username  
+Note: If there are users in the image that are not needed, you should consider deleting 
+them. After deleting those users, commit the image and then generate new instances of 
+the containers. 
+Alternatively, if it is not possible to set the USER directive in the Dockerfile, a script 
+running as part of the CMD or ENTRYPOINT sections of the Dockerfile should be used to 
+ensure that the container process switches to a non-root user. 
+Default Value: 
+By default, containers are run with root privileges and also run as the root user inside 
+the container. 
+References: 
+1. https://docs.docker.com/engine/reference/builder/#user 
+2. https://docs.docker.com/engine/reference/run/#user 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+5 Account Management 
+ Use processes and tools to assign and manage authorization to credentials for 
+user accounts, including administrator accounts, as well as service accounts, to 
+enterprise assets and software. 
+   
+v7 4 Controlled Use of Administrative Privileges  Controlled Use of Administrative Privileges
+Page 142 
+4.2 Ensure that containers use only trusted base images (Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+You should ensure that container images you use are either written from scratch or are 
+based on another established and trusted base image downloaded over a secure 
+channel. 
+Rationale: 
+Official repositories contain Docker images curated and optimized by the Docker 
+community or by their vendor. There is no guarantee that these images are safe and do 
+not contain security vulnerabilities or malicious code. Caution should therefore be 
+exercised when obtaining container images from Docker and third parties and running 
+these images should be reviewed in line with organizational security policy. 
+Impact: 
+None. 
+Audit: 
+You should review what Docker images are present on the host by executing the 
+command below: 
+docker images 
+This command lists all the container images that are currently available for use on the 
+Docker host. You should then review the origin of each image and review its contents in 
+line with your organization's security policy. 
+You can use the command below to review the history of commits to the image. 
+docker history <imageName> 
+Remediation: 
+The following procedures are useful for establishing trust for a specific image. 
+• Configure and use Docker Content trust. 
+• View the history of each Docker image to evaluate its risk, dependent on the 
+sensitivity of the application you wish to deploy using it. 
+• Scan Docker images for vulnerabilities at regular intervals. 
+Default Value: 
+Not Applicable.
+Page 143 
+References: 
+1. https://docs.docker.com/engine/reference/commandline/pull/ 
+2. https://registry.hub.docker.com/ 
+3. https://access.redhat.com/blogs/766093/posts/1976473 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+16.7 Use Standard Hardening Configuration Templates for 
+Application Infrastructure 
+ Use standard, industry-recommended hardening configuration templates for 
+application infrastructure components. This includes underlying servers, databases, 
+and web servers, and applies to cloud containers, Platform as a Service (PaaS) 
+components, and SaaS components. Do not allow in-house developed software to 
+weaken configuration hardening. 
+ ● ● 
+v7 
+5.2 Maintain Secure Images 
+ Maintain secure images or templates for all systems in the enterprise based on 
+the organization's approved configuration standards. Any new system deployment 
+or existing system that becomes compromised should be imaged using one of 
+those images or templates. 
+ ● ●
+Page 144 
+4.3 Ensure that unnecessary packages are not installed in the 
+container (Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+Containers should have as small a footprint as possible, and should not contain 
+unnecessary software packages which could increase their attack surface. 
+Rationale: 
+Unnecessary software should not be installed into containers, as doing so increases 
+their attack surface. Only packages strictly necessary for the correct operation of the 
+application being deployed should be installed. 
+Impact: 
+None. 
+Audit: 
+List all the running instances of containers by executing the command below: 
+docker ps --quiet 
+For each container instance, execute the relevant command for listing all installed 
+packages, e.g.: 
+docker exec $INSTANCE_ID rpm -qa 
+The command above lists the packages installed. You should review the list and ensure 
+that everything installed is actually required. 
+Remediation: 
+You should not install anything within the container that is not required. 
+You should consider using a minimal base image rather than the standard Centos, 
+Debian, or Red Hat images if you can. Some of the options available include BusyBox 
+and Alpine. 
+Not only can this trim your image size considerably, but there would also be fewer 
+pieces of software which could contain vectors for attack. 
+Default Value: 
+Not Applicable. 
+References: 
+1. https://docs.docker.com/develop/develop-images/baseimages/
+Page 145 
+2. https://jpetazzo.github.io/2020/02/01/quest-minimal-docker-images-part-1/ 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+4.8 Uninstall or Disable Unnecessary Services on 
+Enterprise Assets and Software 
+ Uninstall or disable unnecessary services on enterprise assets and software, 
+such as an unused file sharing service, web application module, or service 
+function. 
+ ● ● 
+v7 
+5.2 Maintain Secure Images 
+ Maintain secure images or templates for all systems in the enterprise based on 
+the organization's approved configuration standards. Any new system deployment 
+or existing system that becomes compromised should be imaged using one of 
+those images or templates. 
+ ● ●
+Page 146 
+4.4 Ensure images are scanned and rebuilt to include security 
+patches (Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+Images should be scanned frequently for any vulnerabilities. You should rebuild all 
+images to include these patches and then instantiate new containers from them. 
+Rationale: 
+Vulnerabilities are loopholes or bugs that can be exploited by hackers or malicious 
+users, and security patches are updates to resolve these vulnerabilities. Image 
+vulnerability scanning tools can be use to find vulnerabilities in images and then check 
+for available patches to mitigate these. Patches update the system to a more recent 
+code base which does not contain these problems, and being on a supported version of 
+the code base is very important, as vendors do not tend to supply patches for older 
+versions which have gone out of support. Security patches should be evaluated before 
+applying and patching should be implemented in line with the organization's IT Security 
+Policy. 
+Care should be taken with the results returned by vulnerability assessment tools, as 
+some will simply return results based on software banners, and these may not be 
+entirely accurate. 
+Impact: 
+None 
+Audit: 
+List all the running instances of containers by executing the command below: 
+docker ps --quiet  
+For each container instance, use the package manager within the container (assuming 
+there is one available) to check for the availability of security patches. 
+Alternatively, run image vulnerability assessment tools to scan all the images in your 
+environment. 
+Remediation: 
+Images should be re-built ensuring that the latest version of the base images are used, 
+to keep the operating system patch level at an appropriate level. Once the images have 
+been re-built, containers should be re-started making use of the updated images.
+Page 147 
+Default Value: 
+By default, containers and images are not updated automatically to address missing 
+operating system security patches. 
+References: 
+1. https://docs.docker.com/engine/reference/builder/#onbuild 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+7.5 Perform Automated Vulnerability Scans of Internal 
+Enterprise Assets 
+ Perform automated vulnerability scans of internal enterprise assets on a 
+quarterly, or more frequent, basis. Conduct both authenticated and 
+unauthenticated scans, using a SCAP-compliant vulnerability scanning tool. 
+ ● ● 
+v7 
+18.3 Verify That Acquired Software is Still Supported 
+ Verify that the version of all software acquired from outside your organization is 
+still supported by the developer or appropriately hardened based on developer 
+security recommendations. 
+ ● ●
+Page 148 
+4.5 Ensure Content trust for Docker is Enabled (Manual) 
+Profile Applicability: 
+•  Level 2 - Docker - Linux 
+Description: 
+Content trust is disabled by default and should be enabled in line with organizational 
+security policy. 
+Rationale: 
+Content trust provides the ability to use digital signatures for data sent to and received 
+from remote Docker registries. These signatures allow client-side verification of the 
+identity and the publisher of specific image tags and ensures the provenance of 
+container images. 
+Impact: 
+In an environment where DOCKER_CONTENT_TRUST is set, you are required to follow trust 
+procedures whilst working with the image related commands - build, create, pull, push 
+and run. You can use the --disable-content-trust flag to run individual operations on 
+tagged images without content trust on an as needed basis, but this defeats the 
+purpose of enabling content trust and therefore should be avoided wherever possible. 
+Note: Content trust is currently only available for users of the public Docker Hub. It is 
+currently not available for the Docker Trusted Registry or for private registries. 
+Audit: 
+You should execute the following command: 
+echo $DOCKER_CONTENT_TRUST  
+This should return a value of 1. 
+Remediation: 
+To enab
+
+*Prompt Type*
+few-shot
+*LLM Output*
+Here's a breakdown of the KDEs and their mapped requirements extracted from the provided text, formatted as requested:
+
+- element1:
+  - name: Container User
+  - requirements:
+    - 4.1 Ensure that a user for the container has been created
+    - Containers should not run as root
+- element2:
+  - name: Dockerfile Copy Instruction
+  - requirements:
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles
+- element3:
+  - name: Content Trust
+  - requirements:
+    - Enabled by default
+    - Requires user to follow trust procedures
+- element4:
+  - name: Unnecessary Packages
+  - requirements:
+    - Containers should have as small a footprint as possible
+    - Unnecessary software packages should not be installed
+- element5:
+  - name: Image Scanning
+  - requirements:
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+- element6:
+  - name: Container Image Security
+  - requirements:
+    - Images should be rebuilt to include security patches
+- element7:
+  - name: Content Trust for Docker
+  - requirements:
+    - Enabled by default
+    - Requires user to follow trust procedures
+- element8:
+  - name: Version Control
+  - requirements:
+    - Use standard hardening configuration templates
+    - Maintain secure images
+- element9:
+  - name: Container Image Scanning
+  - requirements:
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+- element10:
+  - name: Container Image Security
+  - requirements:
+    - Images should be rebuilt to include security patches
+- element11:
+  - name: Container Image Scanning
+  - requirements:
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+- element12:
+  - name: Container Image Security
+  - requirements:
+    - Images should be rebuilt to include security patches
+- element13:
+  - name: Container Image Scanning
+  - requirements:
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+- element14:
+  - name: Container Image Security
+  - requirements:
+    - Images should be rebuilt to include security patches
+- element15:
+  - name: Container Image Scanning
+  - requirements:
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+- element16:
+  - name: Container Image Security
+  - requirements:
+    - Images should be rebuilt to include security patches
+- element17:
+  - name: Container Image Security
+  - requirements:
+    - Images should be rebuilt to include security patches
+- element18:
+  - name: Container Image Security
+  - requirements:
+    - Images should be rebuilt to include security patches
+- element19:
+  - name: Container Image Scanning
+  - requirements:
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+- element20:
+  - name: Container Image Security
+  - requirements:
+    - Images should be rebuilt to include security patches
+
+---
+*LLM Name*
+google/gemma-3-1b-it
+*Prompt Used*
+You are a container security compliance analyst.
+Analyze the document (docker-cis-v0) step by step:
+Step 1: Identify every security control or benchmark rule (especially Dockerfile and image build rules).
+Step 2: Group related controls under concise Key Data Element (KDE) names (e.g., Container User, Base Image Trust, Package Verification, Secrets Management, Healthcheck).
+Step 3: Map each KDE to its specific requirements from the text.
+Step 4: Output ONLY the final result as valid YAML in this exact structure:
+- element1:
+  - name: <KDE name>
+  - requirements:
+    - <requirement 1>
+    - <requirement 2>
+
+Document Content:
+4 Container Images and Build File Configuration 
+Container base images and build files govern the fundamentals of how a container 
+instance from a particular image would behave. Ensuring that you are using proper 
+base images and appropriate build files can be very important for building your 
+containerized infrastructure. Below are some of the recommendations that you should 
+follow for container base images and build files to ensure that your containerized 
+infrastructure is secure.
+Page 140 
+4.1 Ensure that a user for the container has been created 
+(Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+Containers should run as a non-root user. 
+Rationale: 
+It is good practice to run the container as a non-root user, where possible. This can be 
+done either via the USER directive in the Dockerfile or through gosu or similar where 
+used as part of the CMD or ENTRYPOINT directives. 
+Impact: 
+Running as a non-root user can present challenges where you wish to bind mount 
+volumes from the underlying host. In this case, care should be taken to ensure that the 
+user running the contained process can read and write to the bound directory, according 
+to their requirements. 
+Audit: 
+You should run the following command 
+docker ps --quiet | xargs --max-args=1 -I{} docker exec {} cat /proc/1/status 
+| grep '^Uid:' | awk '{print $3}' 
+This should return the effective UID for each container and where it returns 0, it 
+indicates that the container process is running as root. 
+Note that some services may start as the root user and then starts all other related 
+processes as an unprivileged user. 
+Remediation: 
+You should ensure that the Dockerfile for each container image contains the information 
+below: 
+USER <username or ID> 
+In this case, the user name or ID refers to the user that was found in the container base 
+image. If there is no specific user created in the container base image, then make use 
+of the useradd command to add a specific user before the USER instruction in the 
+Dockerfile. 
+For example, add the below lines in the Dockerfile to create a user in the container:
+Page 141 
+RUN useradd -d /home/username -m -s /bin/bash username 
+USER username  
+Note: If there are users in the image that are not needed, you should consider deleting 
+them. After deleting those users, commit the image and then generate new instances of 
+the containers. 
+Alternatively, if it is not possible to set the USER directive in the Dockerfile, a script 
+running as part of the CMD or ENTRYPOINT sections of the Dockerfile should be used to 
+ensure that the container process switches to a non-root user. 
+Default Value: 
+By default, containers are run with root privileges and also run as the root user inside 
+the container. 
+References: 
+1. https://docs.docker.com/engine/reference/builder/#user 
+2. https://docs.docker.com/engine/reference/run/#user 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+5 Account Management 
+ Use processes and tools to assign and manage authorization to credentials for 
+user accounts, including administrator accounts, as well as service accounts, to 
+enterprise assets and software. 
+   
+v7 4 Controlled Use of Administrative Privileges  Controlled Use of Administrative Privileges
+Page 142 
+4.2 Ensure that containers use only trusted base images (Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+You should ensure that container images you use are either written from scratch or are 
+based on another established and trusted base image downloaded over a secure 
+channel. 
+Rationale: 
+Official repositories contain Docker images curated and optimized by the Docker 
+community or by their vendor. There is no guarantee that these images are safe and do 
+not contain security vulnerabilities or malicious code. Caution should therefore be 
+exercised when obtaining container images from Docker and third parties and running 
+these images should be reviewed in line with organizational security policy. 
+Impact: 
+None. 
+Audit: 
+You should review what Docker images are present on the host by executing the 
+command below: 
+docker images 
+This command lists all the container images that are currently available for use on the 
+Docker host. You should then review the origin of each image and review its contents in 
+line with your organization's security policy. 
+You can use the command below to review the history of commits to the image. 
+docker history <imageName> 
+Remediation: 
+The following procedures are useful for establishing trust for a specific image. 
+• Configure and use Docker Content trust. 
+• View the history of each Docker image to evaluate its risk, dependent on the 
+sensitivity of the application you wish to deploy using it. 
+• Scan Docker images for vulnerabilities at regular intervals. 
+Default Value: 
+Not Applicable.
+Page 143 
+References: 
+1. https://docs.docker.com/engine/reference/commandline/pull/ 
+2. https://registry.hub.docker.com/ 
+3. https://access.redhat.com/blogs/766093/posts/1976473 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+16.7 Use Standard Hardening Configuration Templates for 
+Application Infrastructure 
+ Use standard, industry-recommended hardening configuration templates for 
+application infrastructure components. This includes underlying servers, databases, 
+and web servers, and applies to cloud containers, Platform as a Service (PaaS) 
+components, and SaaS components. Do not allow in-house developed software to 
+weaken configuration hardening. 
+ ● ● 
+v7 
+5.2 Maintain Secure Images 
+ Maintain secure images or templates for all systems in the enterprise based on 
+the organization's approved configuration standards. Any new system deployment 
+or existing system that becomes compromised should be imaged using one of 
+those images or templates. 
+ ● ●
+Page 144 
+4.3 Ensure that unnecessary packages are not installed in the 
+container (Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+Containers should have as small a footprint as possible, and should not contain 
+unnecessary software packages which could increase their attack surface. 
+Rationale: 
+Unnecessary software should not be installed into containers, as doing so increases 
+their attack surface. Only packages strictly necessary for the correct operation of the 
+application being deployed should be installed. 
+Impact: 
+None. 
+Audit: 
+List all the running instances of containers by executing the command below: 
+docker ps --quiet 
+For each container instance, execute the relevant command for listing all installed 
+packages, e.g.: 
+docker exec $INSTANCE_ID rpm -qa 
+The command above lists the packages installed. You should review the list and ensure 
+that everything installed is actually required. 
+Remediation: 
+You should not install anything within the container that is not required. 
+You should consider using a minimal base image rather than the standard Centos, 
+Debian, or Red Hat images if you can. Some of the options available include BusyBox 
+and Alpine. 
+Not only can this trim your image size considerably, but there would also be fewer 
+pieces of software which could contain vectors for attack. 
+Default Value: 
+Not Applicable. 
+References: 
+1. https://docs.docker.com/develop/develop-images/baseimages/
+Page 145 
+2. https://jpetazzo.github.io/2020/02/01/quest-minimal-docker-images-part-1/ 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+4.8 Uninstall or Disable Unnecessary Services on 
+Enterprise Assets and Software 
+ Uninstall or disable unnecessary services on enterprise assets and software, 
+such as an unused file sharing service, web application module, or service 
+function. 
+ ● ● 
+v7 
+5.2 Maintain Secure Images 
+ Maintain secure images or templates for all systems in the enterprise based on 
+the organization's approved configuration standards. Any new system deployment 
+or existing system that becomes compromised should be imaged using one of 
+those images or templates. 
+ ● ●
+Page 146 
+4.4 Ensure images are scanned and rebuilt to include security 
+patches (Manual) 
+Profile Applicability: 
+•  Level 1 - Docker - Linux 
+Description: 
+Images should be scanned frequently for any vulnerabilities. You should rebuild all 
+images to include these patches and then instantiate new containers from them. 
+Rationale: 
+Vulnerabilities are loopholes or bugs that can be exploited by hackers or malicious 
+users, and security patches are updates to resolve these vulnerabilities. Image 
+vulnerability scanning tools can be use to find vulnerabilities in images and then check 
+for available patches to mitigate these. Patches update the system to a more recent 
+code base which does not contain these problems, and being on a supported version of 
+the code base is very important, as vendors do not tend to supply patches for older 
+versions which have gone out of support. Security patches should be evaluated before 
+applying and patching should be implemented in line with the organization's IT Security 
+Policy. 
+Care should be taken with the results returned by vulnerability assessment tools, as 
+some will simply return results based on software banners, and these may not be 
+entirely accurate. 
+Impact: 
+None 
+Audit: 
+List all the running instances of containers by executing the command below: 
+docker ps --quiet  
+For each container instance, use the package manager within the container (assuming 
+there is one available) to check for the availability of security patches. 
+Alternatively, run image vulnerability assessment tools to scan all the images in your 
+environment. 
+Remediation: 
+Images should be re-built ensuring that the latest version of the base images are used, 
+to keep the operating system patch level at an appropriate level. Once the images have 
+been re-built, containers should be re-started making use of the updated images.
+Page 147 
+Default Value: 
+By default, containers and images are not updated automatically to address missing 
+operating system security patches. 
+References: 
+1. https://docs.docker.com/engine/reference/builder/#onbuild 
+CIS Controls: 
+Controls 
+Version Control IG 1 IG 2 IG 3 
+v8 
+7.5 Perform Automated Vulnerability Scans of Internal 
+Enterprise Assets 
+ Perform automated vulnerability scans of internal enterprise assets on a 
+quarterly, or more frequent, basis. Conduct both authenticated and 
+unauthenticated scans, using a SCAP-compliant vulnerability scanning tool. 
+ ● ● 
+v7 
+18.3 Verify That Acquired Software is Still Supported 
+ Verify that the version of all software acquired from outside your organization is 
+still supported by the developer or appropriately hardened based on developer 
+security recommendations. 
+ ● ●
+Page 148 
+4.5 Ensure Content trust for Docker is Enabled (Manual) 
+Profile Applicability: 
+•  Level 2 - Docker - Linux 
+Description: 
+Content trust is disabled by default and should be enabled in line with organizational 
+security policy. 
+Rationale: 
+Content trust provides the ability to use digital signatures for data sent to and received 
+from remote Docker registries. These signatures allow client-side verification of the 
+identity and the publisher of specific image tags and ensures the provenance of 
+container images. 
+Impact: 
+In an environment where DOCKER_CONTENT_TRUST is set, you are required to follow trust 
+procedures whilst working with the image related commands - build, create, pull, push 
+and run. You can use the --disable-content-trust flag to run individual operations on 
+tagged images without content trust on an as needed basis, but this defeats the 
+purpose of enabling content trust and therefore should be avoided wherever possible. 
+Note: Content trust is currently only available for users of the public Docker Hub. It is 
+currently not available for the Docker Trusted Registry or for private registries. 
+Audit: 
+You should execute the following command: 
+echo $DOCKER_CONTENT_TRUST  
+This should return a value of 1. 
+Remediation: 
+To enab
+
+*Prompt Type*
+chain-of-thought
+*LLM Output*
+- Container User: 1
+- Base Image Trust: 2
+- Package Verification: 3
+- Secrets Management: 4
+- Healthcheck: 5
+- Version Control: 6
+- Account Management: 7
+- Maintain Secure Images: 8
+- Content Trust: 9
+- Use Standard Hardening Configuration Templates: 10
+- Uninstall or Disable Unnecessary Services on Enterprise Assets and Software: 11
+- Perform Automated Vulnerability Scans of Internal Enterprise Assets: 12
+- Verify That Acquired Software is Still Supported: 13
+- Run Docker Content Trust: 14
+
+---
+*LLM Name*
+google/gemma-3-1b-it
+*Prompt Used*
+You are a container security compliance analyst.
+Analyze the following security requirements document (docker-cis-v1) and extract all Key Data Elements (KDEs) related to Dockerfiles and container image build configuration, along with their mapped security requirements.
+
+Return ONLY valid YAML using this exact nested structure:
+- element1:
+  - name: <KDE name>
+  - requirements:
+    - <requirement 1>
+    - <requirement 2>
+
+Document Content:
+4 Container Images and Build File Configuration .............................................................. 142 
+4.1 Ensure that a user for the container has been created (Manual) ..................................... 143 
+4.2 Ensure that containers use only trusted base images (Manual) ....................................... 145 
+4.3 Ensure that unnecessary packages are not installed in the container (Manual) .............. 147 
+4.4 Ensure images are scanned and rebuilt to include security patches (Manual) ................ 149 
+4.5 Ensure Content trust for Docker is Enabled (Manual) ...................................................... 151 
+4.6 Ensure that HEALTHCHECK instructions have been added to container images (Manual)
+ ................................................................................................................................................. 153 
+4.7 Ensure update instructions are not used alone in Dockerfiles (Manual)........................... 155 
+4.8 Ensure setuid and setgid permissions are removed (Manual) .......................................... 157 
+4.9 Ensure that COPY is used instead of ADD in Dockerfiles (Manual) ................................. 159 
+4.10 Ensure secrets are not stored in Dockerfiles (Manual) ................................................... 161 
+4.11 Ensure only verified packages are installed (Manual) .................................................... 163 
+4.12 Ensure all signed artifacts are validated (Manual) .......................................................... 165 
+5 Container Runtime Configuration ..................................................................................... 166 
+5.1 Ensure swarm mode is not Enabled, if not needed (Manual) ........................................... 167 
+5.2 Ensure that, if applicable, an AppArmor Profile is enabled (Manual) ............................... 169 
+5.3 Ensure that, if applicable, SELinux security options are set (Manual) .............................. 171 
+5.4 Ensure that Linux kernel capabilities are restricted within containers (Manual) ............... 173 
+5.5 Ensure that privileged containers are not used (Manual) ................................................. 176 
+5.6 Ensure sensitive host system directories are not mounted on containers (Manual) ........ 178 
+5.7 Ensure sshd is not run within containers (Manual) ........................................................... 180 
+5.8 Ensure privileged ports are not mapped within containers (Manual) ................................ 182 
+5.9 Ensure that only needed ports are open on the container (Manual)................................. 184 
+5.10 Ensure that the host's network namespace is not shared (Manual) ............................... 186 
+5.11 Ensure that the memory usage for containers is limited (Manual) .................................. 188 
+5.12 Ensure that CPU priority is set appropriately on containers (Manual) ............................ 190 
+5.13 Ensure that the container's root filesystem is mounted as read only (Manual) .............. 192 
+5.14 Ensure that incoming container traffic is bound to a specific host interface (Manual) .... 195 
+5.15 Ensure that the 'on-failure' container restart policy is set to '5' (Manual) ........................ 197
+Page 5 
+Internal Only - General 
+5.16 Ensure that the host's process namespace is not shared (Manual) ............................... 199 
+5.17 Ensure that the host's IPC namespace is not shared (Manual) ...................................... 201 
+5.18 Ensure that host devices are not directly exposed to containers (Manual) .................... 203 
+5.19 Ensure that the default ulimit is overwritten at runtime if needed (Manual) .................... 205 
+5.20 Ensure mount propagation mode is not set to shared (Manual) ..................................... 207 
+5.21 Ensure that the host's UTS namespace is not shared (Manual)..................................... 209 
+5.22 Ensure the default seccomp profile is not Disabled (Manual) ......................................... 211 
+5.23 Ensure that docker exec commands are not used with the privileged option (Manual) . 213 
+5.24 Ensure that docker exec commands are not used with the user=root option (Manual) . 215 
+5.25 Ensure that cgroup usage is confirmed (Manual) ........................................................... 217 
+5.26 Ensure that the container is restricted from acquiring additional privileges (Manual) .... 219 
+5.27 Ensure that container health is checked at runtime (Manual) ......................................... 221 
+5.28 Ensure that Docker commands always make use of the latest version of their image 
+(Manual) ................................................................................................................................... 223 
+5.29 Ensure that the PIDs cgroup limit is used (Manual) ........................................................ 225 
+5.30 Ensure that Docker's default bridge "docker0" is not used (Manual) .............................. 227 
+5.31 Ensure that the host's user namespaces are not shared (Manual) ................................ 229 
+5.32 Ensure that the Docker socket is not mounted inside any containers (Manual) ............. 231 
+6 Docker Security Operations ............................................................................................... 233 
+6.1 Ensure that image sprawl is avoided (Manual) ................................................................. 234 
+6.2 Ensure that container sprawl is avoided (Manual) ............................................................ 236 
+7 Docker Swarm Configuration............................................................................................. 238 
+7.1 Ensure that the minimum number of manager nodes have been created in a swarm 
+(Manual) ................................................................................................................................... 239 
+7.2 Ensure that swarm services are bound to a specific host interface (Manual) .................. 241 
+7.3 Ensure that all Docker swarm overlay networks are encrypted (Manual)......................... 243 
+7.4 Ensure that Docker's secret management commands are used for managing secrets in a 
+swarm cluster (Manual) ........................................................................................................... 245 
+7.5 Ensure that swarm manager is run in auto-lock mode (Manual) ...................................... 247 
+7.6 Ensure that the swarm manager auto-lock key is rotated periodically (Manual) .............. 249 
+7.7 Ensure that node certificates are rotated as appropriate (Manual) ................................... 251 
+7.8 Ensure that CA certificates are rotated as appropriate (Manual) ...................................... 253 
+7.9 Ensure that management plane traffic is separated from data plane traffic (Manual) ...... 255 
+Appendix: Summary Table .......................................................................................... 257 
+Appendix: CIS Controls v7 IG 1 Mapped Recommendations ................................. 266 
+Appendix: CIS Controls v7 IG 2 Mapped Recommendations ................................. 268 
+Appendix: CIS Controls v7 IG 3 Mapped Recommendations ................................. 271 
+Appendix: CIS Controls v7 Unmapped Recommendations .................................... 275 
+Appendix: CIS Controls v8 IG 1 Mapped Recommendations ................................. 276 
+Appendix: CIS Controls v8 IG 2 Mapped Recommendations ................................. 279 
+Appendix: CIS Controls v8 IG 3 Mapped Recommendations ................................. 284 
+Appendix: CIS Controls v8 Unmapped Recommendations .................................... 289 
+Appendix: Change History .......................................................................................... 290
+Page 6 
+Internal Only - General 
+Overview 
+All CIS Benchmarks™ focus on technical configuration settings used to maintain and/or 
+increase the security of the addressed technology, and they should be used in 
+conjunction with other essential cyber hygiene tasks like: 
+• Monitoring the base operating system for vulnerabilities and quickly updating with 
+the latest security patches.  
+• Monitoring applications and libraries for vulnerabilities and quickly updating with 
+the latest security patches. 
+In the end, the CIS Benchmarks are designed as a key component of a comprehensive 
+cybersecurity program.  
+ 
+This document, CIS Docker Benchmark, provides prescriptive guidance for establishing 
+a secure configuration posture for Docker Engine v26.1.4 This guide was tested against 
+Docker Engine 26.1.4 on RHEL 7 and Ubuntu 20.04. To obtain the latest version of this 
+guide, please visit http://benchmarks.cisecurity.org. If you have questions, comments, or 
+have identified ways to improve this guide, please write us at feedback@cisecurity.org. 
+ 
+Intended Audience 
+This document is intended for system and application administrators, security 
+specialists, auditors, help desk, and platform deployment personnel who plan to 
+develop, deploy, assess, or secure solutions that incorporate Docker Engine 26.1 or 
+later technology on Linux based platforms.
+Page 7 
+Internal Only - General 
+Consensus Guidance 
+This CIS Benchmark™ was created using a consensus review process comprised of a 
+global community of subject matter experts. The process combines real world 
+experience with data-based information to create technology specific guidance to assist 
+users to secure their environments. Consensus participants provide perspective from a 
+diverse set of backgrounds including consulting, software development, audit and 
+compliance, security research, operations, government, and legal.  
+Each CIS Benchmark undergoes two phases of consensus review. The first phase 
+occurs during initial Benchmark development. During this phase, subject matter experts 
+convene to discuss, create, and test working drafts of the Benchmark. This discussion 
+occurs until consensus has been reached on Benchmark recommendations. The 
+second phase begins after the Benchmark has been published. During this phase, all 
+feedback provided by the Internet community is reviewed by the consensus team for 
+incorporation in the Benchmark. If you are interested in participating in the consensus 
+process, please visit https://workbench.cisecurity.org/.
+Page 8 
+Internal Only - General 
+Typographical Conventions 
+The following typographical conventions are used throughout this guide: 
+Convention Meaning 
+Stylized Monospace font 
+Used for blocks of code, command, and 
+script examples. Text should be interpreted 
+exactly as presented. 
+Monospace font 
+Used for inline code, commands, UI/Menu 
+selections or examples. Text should be 
+interpreted exactly as presented. 
+<Monospace font in brackets> Text set in angle brackets denote a variable requiring substitution for a real value. 
+Italic font 
+Used to reference other relevant settings, 
+CIS Benchmarks and/or Benchmark 
+Communities. Also, used to denote the title 
+of a book, article, or other publication. 
+Bold font 
+Additional information or caveats things like 
+Notes, Warnings, or Cautions (usually just 
+the word itself and the rest of the text 
+normal).
+Page 9 
+Internal Only - General 
+Recommendation Definitions 
+The following defines the various components included in a CIS recommendation as 
+applicable.  If any of the components are not applicable it will be noted or the 
+component will not be included in the recommendation.    
+Title 
+Concise description for the recommendation's intended configuration.  
+Assessment Status 
+An assessment status is included for every recommendation. The assessment status 
+indicates whether the given recommendation can be automated or requires manual 
+steps to implement. Both statuses are equally important and are determined and 
+supported as defined below
+
+*Prompt Type*
+zero-shot
+*LLM Output*
+```yaml
+- element1:
+  - name: Ensure that a user for the container has been created (Manual)
+    requirements:
+      - Manual user creation
+  - name: Ensure that containers use only trusted base images (Manual)
+    requirements:
+      - Trusted base image selection
+  - name: Ensure that unnecessary packages are not installed in the container (Manual)
+    requirements:
+      - Unnecessary package exclusion
+  - name: Ensure images are scanned and rebuilt to include security patches (Manual)
+    requirements:
+      - Image scanning and rebuilding
+  - name: Ensure Content trust for Docker is Enabled (Manual)
+    requirements:
+      - Docker Content Trust enabled
+  - name: Ensure HEALTHCHECK instructions have been added to container images (Manual)
+    requirements:
+      - Healthcheck instructions included
+  - name: Ensure update instructions are not used alone in Dockerfiles (Manual)
+    requirements:
+      - Avoid using update instructions alone
+  - name: Ensure setuid and setgid permissions are removed (Manual)
+    requirements:
+      - Removal of setuid/setgid permissions
+  - name: Ensure that COPY is used instead of ADD in Dockerfiles (Manual)
+    requirements:
+      - Use COPY instead of ADD
+  - name: Ensure secrets are not stored in Dockerfiles (Manual)
+    requirements:
+      - Avoid storing secrets in Dockerfiles
+  - name: Ensure only verified packages are installed (Manual)
+    requirements:
+      - Verification of package integrity
+  - name: Ensure all signed artifacts are validated (Manual)
+    requirements:
+      - Validation of signed artifacts
+  - element2:
+    - name: Container Runtime Configuration
+      requirements:
+        - Swarm mode disabled
+        - AppArmor enabled
+        - SELinux security options set
+        - Linux kernel capabilities restricted
+        - Privileged containers avoided
+        - SSHd not run in containers
+        - Root ports mapped
+        - Network namespace shared
+        - User namespaces shared
+        - Docker socket mounted
+    - name: Docker's default bridge "docker0" is not used
+      requirements:
+        - Docker bridge interface not used
+  - element3:
+    - name: Container Runtime Configuration
+      requirements:
+        - Minimum number of manager nodes created
+        - Swarm services bound to specific host interface
+        - All Docker swarm overlay networks encrypted
+        - Secret management commands used
+        - Swarm manager auto-lock enabled
+        - Node certificates rotated
+        - CA certificates rotated
+        - Management plane traffic separated from data plane
+  - element4:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element5:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element6:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element7:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element8:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element9:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element10:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element11:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element12:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element13:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element14:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element15:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element16:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element17:
+    - name: Container Runtime Configuration
+      requirements:
+        -  Container sprawl avoided
+        -  Container sprawl avoided
+  - element18:
+    - name: Container Runtime Configuration
+      requirements:
+
+---
+*LLM Name*
+google/gemma-3-1b-it
+*Prompt Used*
+You are a container security compliance analyst.
+Extract Key Data Elements (KDEs) and their mapped requirements from the security document.
+
+Example Input:
+4.1 Ensure that a user for the container has been created. Containers should not run as root.
+4.9 Ensure that COPY is used instead of ADD in Dockerfiles.
+
+Example Output:
+- element1:
+  - name: Container User
+  - requirements:
+    - 4.1 Ensure that a user for the container has been created
+    - Containers should not run as root
+- element2:
+  - name: Dockerfile Copy Instruction
+  - requirements:
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles
+
+Now extract all KDEs and requirements from docker-cis-v1 using ONLY the YAML format above.
+
+Document Content:
+4 Container Images and Build File Configuration .............................................................. 142 
+4.1 Ensure that a user for the container has been created (Manual) ..................................... 143 
+4.2 Ensure that containers use only trusted base images (Manual) ....................................... 145 
+4.3 Ensure that unnecessary packages are not installed in the container (Manual) .............. 147 
+4.4 Ensure images are scanned and rebuilt to include security patches (Manual) ................ 149 
+4.5 Ensure Content trust for Docker is Enabled (Manual) ...................................................... 151 
+4.6 Ensure that HEALTHCHECK instructions have been added to container images (Manual)
+ ................................................................................................................................................. 153 
+4.7 Ensure update instructions are not used alone in Dockerfiles (Manual)........................... 155 
+4.8 Ensure setuid and setgid permissions are removed (Manual) .......................................... 157 
+4.9 Ensure that COPY is used instead of ADD in Dockerfiles (Manual) ................................. 159 
+4.10 Ensure secrets are not stored in Dockerfiles (Manual) ................................................... 161 
+4.11 Ensure only verified packages are installed (Manual) .................................................... 163 
+4.12 Ensure all signed artifacts are validated (Manual) .......................................................... 165 
+5 Container Runtime Configuration ..................................................................................... 166 
+5.1 Ensure swarm mode is not Enabled, if not needed (Manual) ........................................... 167 
+5.2 Ensure that, if applicable, an AppArmor Profile is enabled (Manual) ............................... 169 
+5.3 Ensure that, if applicable, SELinux security options are set (Manual) .............................. 171 
+5.4 Ensure that Linux kernel capabilities are restricted within containers (Manual) ............... 173 
+5.5 Ensure that privileged containers are not used (Manual) ................................................. 176 
+5.6 Ensure sensitive host system directories are not mounted on containers (Manual) ........ 178 
+5.7 Ensure sshd is not run within containers (Manual) ........................................................... 180 
+5.8 Ensure privileged ports are not mapped within containers (Manual) ................................ 182 
+5.9 Ensure that only needed ports are open on the container (Manual)................................. 184 
+5.10 Ensure that the host's network namespace is not shared (Manual) ............................... 186 
+5.11 Ensure that the memory usage for containers is limited (Manual) .................................. 188 
+5.12 Ensure that CPU priority is set appropriately on containers (Manual) ............................ 190 
+5.13 Ensure that the container's root filesystem is mounted as read only (Manual) .............. 192 
+5.14 Ensure that incoming container traffic is bound to a specific host interface (Manual) .... 195 
+5.15 Ensure that the 'on-failure' container restart policy is set to '5' (Manual) ........................ 197
+Page 5 
+Internal Only - General 
+5.16 Ensure that the host's process namespace is not shared (Manual) ............................... 199 
+5.17 Ensure that the host's IPC namespace is not shared (Manual) ...................................... 201 
+5.18 Ensure that host devices are not directly exposed to containers (Manual) .................... 203 
+5.19 Ensure that the default ulimit is overwritten at runtime if needed (Manual) .................... 205 
+5.20 Ensure mount propagation mode is not set to shared (Manual) ..................................... 207 
+5.21 Ensure that the host's UTS namespace is not shared (Manual)..................................... 209 
+5.22 Ensure the default seccomp profile is not Disabled (Manual) ......................................... 211 
+5.23 Ensure that docker exec commands are not used with the privileged option (Manual) . 213 
+5.24 Ensure that docker exec commands are not used with the user=root option (Manual) . 215 
+5.25 Ensure that cgroup usage is confirmed (Manual) ........................................................... 217 
+5.26 Ensure that the container is restricted from acquiring additional privileges (Manual) .... 219 
+5.27 Ensure that container health is checked at runtime (Manual) ......................................... 221 
+5.28 Ensure that Docker commands always make use of the latest version of their image 
+(Manual) ................................................................................................................................... 223 
+5.29 Ensure that the PIDs cgroup limit is used (Manual) ........................................................ 225 
+5.30 Ensure that Docker's default bridge "docker0" is not used (Manual) .............................. 227 
+5.31 Ensure that the host's user namespaces are not shared (Manual) ................................ 229 
+5.32 Ensure that the Docker socket is not mounted inside any containers (Manual) ............. 231 
+6 Docker Security Operations ............................................................................................... 233 
+6.1 Ensure that image sprawl is avoided (Manual) ................................................................. 234 
+6.2 Ensure that container sprawl is avoided (Manual) ............................................................ 236 
+7 Docker Swarm Configuration............................................................................................. 238 
+7.1 Ensure that the minimum number of manager nodes have been created in a swarm 
+(Manual) ................................................................................................................................... 239 
+7.2 Ensure that swarm services are bound to a specific host interface (Manual) .................. 241 
+7.3 Ensure that all Docker swarm overlay networks are encrypted (Manual)......................... 243 
+7.4 Ensure that Docker's secret management commands are used for managing secrets in a 
+swarm cluster (Manual) ........................................................................................................... 245 
+7.5 Ensure that swarm manager is run in auto-lock mode (Manual) ...................................... 247 
+7.6 Ensure that the swarm manager auto-lock key is rotated periodically (Manual) .............. 249 
+7.7 Ensure that node certificates are rotated as appropriate (Manual) ................................... 251 
+7.8 Ensure that CA certificates are rotated as appropriate (Manual) ...................................... 253 
+7.9 Ensure that management plane traffic is separated from data plane traffic (Manual) ...... 255 
+Appendix: Summary Table .......................................................................................... 257 
+Appendix: CIS Controls v7 IG 1 Mapped Recommendations ................................. 266 
+Appendix: CIS Controls v7 IG 2 Mapped Recommendations ................................. 268 
+Appendix: CIS Controls v7 IG 3 Mapped Recommendations ................................. 271 
+Appendix: CIS Controls v7 Unmapped Recommendations .................................... 275 
+Appendix: CIS Controls v8 IG 1 Mapped Recommendations ................................. 276 
+Appendix: CIS Controls v8 IG 2 Mapped Recommendations ................................. 279 
+Appendix: CIS Controls v8 IG 3 Mapped Recommendations ................................. 284 
+Appendix: CIS Controls v8 Unmapped Recommendations .................................... 289 
+Appendix: Change History .......................................................................................... 290
+Page 6 
+Internal Only - General 
+Overview 
+All CIS Benchmarks™ focus on technical configuration settings used to maintain and/or 
+increase the security of the addressed technology, and they should be used in 
+conjunction with other essential cyber hygiene tasks like: 
+• Monitoring the base operating system for vulnerabilities and quickly updating with 
+the latest security patches.  
+• Monitoring applications and libraries for vulnerabilities and quickly updating with 
+the latest security patches. 
+In the end, the CIS Benchmarks are designed as a key component of a comprehensive 
+cybersecurity program.  
+ 
+This document, CIS Docker Benchmark, provides prescriptive guidance for establishing 
+a secure configuration posture for Docker Engine v26.1.4 This guide was tested against 
+Docker Engine 26.1.4 on RHEL 7 and Ubuntu 20.04. To obtain the latest version of this 
+guide, please visit http://benchmarks.cisecurity.org. If you have questions, comments, or 
+have identified ways to improve this guide, please write us at feedback@cisecurity.org. 
+ 
+Intended Audience 
+This document is intended for system and application administrators, security 
+specialists, auditors, help desk, and platform deployment personnel who plan to 
+develop, deploy, assess, or secure solutions that incorporate Docker Engine 26.1 or 
+later technology on Linux based platforms.
+Page 7 
+Internal Only - General 
+Consensus Guidance 
+This CIS Benchmark™ was created using a consensus review process comprised of a 
+global community of subject matter experts. The process combines real world 
+experience with data-based information to create technology specific guidance to assist 
+users to secure their environments. Consensus participants provide perspective from a 
+diverse set of backgrounds including consulting, software development, audit and 
+compliance, security research, operations, government, and legal.  
+Each CIS Benchmark undergoes two phases of consensus review. The first phase 
+occurs during initial Benchmark development. During this phase, subject matter experts 
+convene to discuss, create, and test working drafts of the Benchmark. This discussion 
+occurs until consensus has been reached on Benchmark recommendations. The 
+second phase begins after the Benchmark has been published. During this phase, all 
+feedback provided by the Internet community is reviewed by the consensus team for 
+incorporation in the Benchmark. If you are interested in participating in the consensus 
+process, please visit https://workbench.cisecurity.org/.
+Page 8 
+Internal Only - General 
+Typographical Conventions 
+The following typographical conventions are used throughout this guide: 
+Convention Meaning 
+Stylized Monospace font 
+Used for blocks of code, command, and 
+script examples. Text should be interpreted 
+exactly as presented. 
+Monospace font 
+Used for inline code, commands, UI/Menu 
+selections or examples. Text should be 
+interpreted exactly as presented. 
+<Monospace font in brackets> Text set in angle brackets denote a variable requiring substitution for a real value. 
+Italic font 
+Used to reference other relevant settings, 
+CIS Benchmarks and/or Benchmark 
+Communities. Also, used to denote the title 
+of a book, article, or other publication. 
+Bold font 
+Additional information or caveats things like 
+Notes, Warnings, or Cautions (usually just 
+the word itself and the rest of the text 
+normal).
+Page 9 
+Internal Only - General 
+Recommendation Definitions 
+The following defines the various components included in a CIS recommendation as 
+applicable.  If any of the components are not applicable it will be noted or the 
+component will not be included in the recommendation.    
+Title 
+Concise description for the recommendation's intended configuration.  
+Assessment Status 
+An assessment status is included for every recommendation. The assessment status 
+indicates whether the given recommendation can be automated or requires manual 
+steps to implement. Both statuses are equally important and are determined and 
+supported as defined below
+
+*Prompt Type*
+few-shot
+*LLM Output*
+Here's a breakdown of the KDEs and their mapped requirements extracted from the provided text:
+
+- **Container User:**
+  - requirements:
+    - 4.1 Ensure that a user for the container has been created.
+    - Containers should not run as root.
+
+- **Dockerfile Copy Instruction:**
+  - requirements:
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles.
+
+- **Image Scan & Rebuild:**
+  - requirements:
+    - Manual scanning and rebuilding of images.
+
+- **Content Trust:**
+  - requirements:
+    - Enabled Content Trust for Docker.
+
+- **HEALTHCHECK:**
+  - requirements:
+    - Added HEALTHCHECK instructions to container images.
+
+- **Secrets Management:**
+  - requirements:
+    - Not explicitly detailed, but implied to be a requirement for secure container deployment.
+
+- **Container Runtime Configuration:**
+  - requirements:
+    - Ensure only verified packages are installed in the container.
+
+- **Container Restart Policy:**
+  - requirements:
+    - Set to '5' (Auto-Lock) for container restart policies.
+
+- **Host Namespace Sharing:**
+  - requirements:
+    - Ensure that the host's user namespaces are not shared.
+
+- **Container Socket Mounting:**
+  - requirements:
+    - Not explicitly detailed, but implied to be a security consideration.
+
+- **Docker Socket Mounting:**
+  - requirements:
+    - Not explicitly detailed, but implied to be a security consideration.
+
+- **Docker Command Usage:**
+  - requirements:
+    - Avoid using privileged options (e.g., `docker exec -u root`) with Docker commands.
+
+- **Docker Swarm Configuration:**
+  - requirements:
+    - Ensure minimum number of manager nodes are created in a swarm.
+
+- **Docker Swarm Overlay Networks:**
+  - requirements:
+    - Encrypt Docker swarm overlay networks.
+
+- **Docker Secret Management:**
+  - requirements:
+    - Use Docker secret management commands.
+
+- **CIS Controls v7 IG 1 Mapped Recommendations:**
+  - requirements:
+    -  (Details not provided in the text)
+
+- **CIS Controls v7 IG 2 Mapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+- **CIS Controls v7 IG 3 Mapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+- **CIS Controls v7 Unmapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+- **Change History:**
+  - requirements:
+    -  (Details not provided in the text)
+
+- **Container Health Checks:**
+  - requirements:
+    - Run runtime health checks on containers.
+
+- **CIS Benchmarks v8 IG 1 Mapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+- **CIS Benchmarks v8 IG 2 Mapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+- **CIS Benchmarks v8 IG 3 Mapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+- **CIS Benchmarks v8 Unmapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+- **CIS Controls v8 IG 1 Mapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+- **CIS Controls v8 IG 2 Mapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+- **CIS Controls v8 IG 3 Mapped Recommendations:**
+  - requirements:
+    - (Details not provided in the text)
+
+---
+*LLM Name*
+google/gemma-3-1b-it
+*Prompt Used*
+You are a container security compliance analyst.
+Analyze the document (docker-cis-v1) step by step:
+Step 1: Identify every security control or benchmark rule (especially Dockerfile and image build rules).
+Step 2: Group related controls under concise Key Data Element (KDE) names (e.g., Container User, Base Image Trust, Package Verification, Secrets Management, Healthcheck).
+Step 3: Map each KDE to its specific requirements from the text.
+Step 4: Output ONLY the final result as valid YAML in this exact structure:
+- element1:
+  - name: <KDE name>
+  - requirements:
+    - <requirement 1>
+    - <requirement 2>
+
+Document Content:
+4 Container Images and Build File Configuration .............................................................. 142 
+4.1 Ensure that a user for the container has been created (Manual) ..................................... 143 
+4.2 Ensure that containers use only trusted base images (Manual) ....................................... 145 
+4.3 Ensure that unnecessary packages are not installed in the container (Manual) .............. 147 
+4.4 Ensure images are scanned and rebuilt to include security patches (Manual) ................ 149 
+4.5 Ensure Content trust for Docker is Enabled (Manual) ...................................................... 151 
+4.6 Ensure that HEALTHCHECK instructions have been added to container images (Manual)
+ ................................................................................................................................................. 153 
+4.7 Ensure update instructions are not used alone in Dockerfiles (Manual)........................... 155 
+4.8 Ensure setuid and setgid permissions are removed (Manual) .......................................... 157 
+4.9 Ensure that COPY is used instead of ADD in Dockerfiles (Manual) ................................. 159 
+4.10 Ensure secrets are not stored in Dockerfiles (Manual) ................................................... 161 
+4.11 Ensure only verified packages are installed (Manual) .................................................... 163 
+4.12 Ensure all signed artifacts are validated (Manual) .......................................................... 165 
+5 Container Runtime Configuration ..................................................................................... 166 
+5.1 Ensure swarm mode is not Enabled, if not needed (Manual) ........................................... 167 
+5.2 Ensure that, if applicable, an AppArmor Profile is enabled (Manual) ............................... 169 
+5.3 Ensure that, if applicable, SELinux security options are set (Manual) .............................. 171 
+5.4 Ensure that Linux kernel capabilities are restricted within containers (Manual) ............... 173 
+5.5 Ensure that privileged containers are not used (Manual) ................................................. 176 
+5.6 Ensure sensitive host system directories are not mounted on containers (Manual) ........ 178 
+5.7 Ensure sshd is not run within containers (Manual) ........................................................... 180 
+5.8 Ensure privileged ports are not mapped within containers (Manual) ................................ 182 
+5.9 Ensure that only needed ports are open on the container (Manual)................................. 184 
+5.10 Ensure that the host's network namespace is not shared (Manual) ............................... 186 
+5.11 Ensure that the memory usage for containers is limited (Manual) .................................. 188 
+5.12 Ensure that CPU priority is set appropriately on containers (Manual) ............................ 190 
+5.13 Ensure that the container's root filesystem is mounted as read only (Manual) .............. 192 
+5.14 Ensure that incoming container traffic is bound to a specific host interface (Manual) .... 195 
+5.15 Ensure that the 'on-failure' container restart policy is set to '5' (Manual) ........................ 197
+Page 5 
+Internal Only - General 
+5.16 Ensure that the host's process namespace is not shared (Manual) ............................... 199 
+5.17 Ensure that the host's IPC namespace is not shared (Manual) ...................................... 201 
+5.18 Ensure that host devices are not directly exposed to containers (Manual) .................... 203 
+5.19 Ensure that the default ulimit is overwritten at runtime if needed (Manual) .................... 205 
+5.20 Ensure mount propagation mode is not set to shared (Manual) ..................................... 207 
+5.21 Ensure that the host's UTS namespace is not shared (Manual)..................................... 209 
+5.22 Ensure the default seccomp profile is not Disabled (Manual) ......................................... 211 
+5.23 Ensure that docker exec commands are not used with the privileged option (Manual) . 213 
+5.24 Ensure that docker exec commands are not used with the user=root option (Manual) . 215 
+5.25 Ensure that cgroup usage is confirmed (Manual) ........................................................... 217 
+5.26 Ensure that the container is restricted from acquiring additional privileges (Manual) .... 219 
+5.27 Ensure that container health is checked at runtime (Manual) ......................................... 221 
+5.28 Ensure that Docker commands always make use of the latest version of their image 
+(Manual) ................................................................................................................................... 223 
+5.29 Ensure that the PIDs cgroup limit is used (Manual) ........................................................ 225 
+5.30 Ensure that Docker's default bridge "docker0" is not used (Manual) .............................. 227 
+5.31 Ensure that the host's user namespaces are not shared (Manual) ................................ 229 
+5.32 Ensure that the Docker socket is not mounted inside any containers (Manual) ............. 231 
+6 Docker Security Operations ............................................................................................... 233 
+6.1 Ensure that image sprawl is avoided (Manual) ................................................................. 234 
+6.2 Ensure that container sprawl is avoided (Manual) ............................................................ 236 
+7 Docker Swarm Configuration............................................................................................. 238 
+7.1 Ensure that the minimum number of manager nodes have been created in a swarm 
+(Manual) ................................................................................................................................... 239 
+7.2 Ensure that swarm services are bound to a specific host interface (Manual) .................. 241 
+7.3 Ensure that all Docker swarm overlay networks are encrypted (Manual)......................... 243 
+7.4 Ensure that Docker's secret management commands are used for managing secrets in a 
+swarm cluster (Manual) ........................................................................................................... 245 
+7.5 Ensure that swarm manager is run in auto-lock mode (Manual) ...................................... 247 
+7.6 Ensure that the swarm manager auto-lock key is rotated periodically (Manual) .............. 249 
+7.7 Ensure that node certificates are rotated as appropriate (Manual) ................................... 251 
+7.8 Ensure that CA certificates are rotated as appropriate (Manual) ...................................... 253 
+7.9 Ensure that management plane traffic is separated from data plane traffic (Manual) ...... 255 
+Appendix: Summary Table .......................................................................................... 257 
+Appendix: CIS Controls v7 IG 1 Mapped Recommendations ................................. 266 
+Appendix: CIS Controls v7 IG 2 Mapped Recommendations ................................. 268 
+Appendix: CIS Controls v7 IG 3 Mapped Recommendations ................................. 271 
+Appendix: CIS Controls v7 Unmapped Recommendations .................................... 275 
+Appendix: CIS Controls v8 IG 1 Mapped Recommendations ................................. 276 
+Appendix: CIS Controls v8 IG 2 Mapped Recommendations ................................. 279 
+Appendix: CIS Controls v8 IG 3 Mapped Recommendations ................................. 284 
+Appendix: CIS Controls v8 Unmapped Recommendations .................................... 289 
+Appendix: Change History .......................................................................................... 290
+Page 6 
+Internal Only - General 
+Overview 
+All CIS Benchmarks™ focus on technical configuration settings used to maintain and/or 
+increase the security of the addressed technology, and they should be used in 
+conjunction with other essential cyber hygiene tasks like: 
+• Monitoring the base operating system for vulnerabilities and quickly updating with 
+the latest security patches.  
+• Monitoring applications and libraries for vulnerabilities and quickly updating with 
+the latest security patches. 
+In the end, the CIS Benchmarks are designed as a key component of a comprehensive 
+cybersecurity program.  
+ 
+This document, CIS Docker Benchmark, provides prescriptive guidance for establishing 
+a secure configuration posture for Docker Engine v26.1.4 This guide was tested against 
+Docker Engine 26.1.4 on RHEL 7 and Ubuntu 20.04. To obtain the latest version of this 
+guide, please visit http://benchmarks.cisecurity.org. If you have questions, comments, or 
+have identified ways to improve this guide, please write us at feedback@cisecurity.org. 
+ 
+Intended Audience 
+This document is intended for system and application administrators, security 
+specialists, auditors, help desk, and platform deployment personnel who plan to 
+develop, deploy, assess, or secure solutions that incorporate Docker Engine 26.1 or 
+later technology on Linux based platforms.
+Page 7 
+Internal Only - General 
+Consensus Guidance 
+This CIS Benchmark™ was created using a consensus review process comprised of a 
+global community of subject matter experts. The process combines real world 
+experience with data-based information to create technology specific guidance to assist 
+users to secure their environments. Consensus participants provide perspective from a 
+diverse set of backgrounds including consulting, software development, audit and 
+compliance, security research, operations, government, and legal.  
+Each CIS Benchmark undergoes two phases of consensus review. The first phase 
+occurs during initial Benchmark development. During this phase, subject matter experts 
+convene to discuss, create, and test working drafts of the Benchmark. This discussion 
+occurs until consensus has been reached on Benchmark recommendations. The 
+second phase begins after the Benchmark has been published. During this phase, all 
+feedback provided by the Internet community is reviewed by the consensus team for 
+incorporation in the Benchmark. If you are interested in participating in the consensus 
+process, please visit https://workbench.cisecurity.org/.
+Page 8 
+Internal Only - General 
+Typographical Conventions 
+The following typographical conventions are used throughout this guide: 
+Convention Meaning 
+Stylized Monospace font 
+Used for blocks of code, command, and 
+script examples. Text should be interpreted 
+exactly as presented. 
+Monospace font 
+Used for inline code, commands, UI/Menu 
+selections or examples. Text should be 
+interpreted exactly as presented. 
+<Monospace font in brackets> Text set in angle brackets denote a variable requiring substitution for a real value. 
+Italic font 
+Used to reference other relevant settings, 
+CIS Benchmarks and/or Benchmark 
+Communities. Also, used to denote the title 
+of a book, article, or other publication. 
+Bold font 
+Additional information or caveats things like 
+Notes, Warnings, or Cautions (usually just 
+the word itself and the rest of the text 
+normal).
+Page 9 
+Internal Only - General 
+Recommendation Definitions 
+The following defines the various components included in a CIS recommendation as 
+applicable.  If any of the components are not applicable it will be noted or the 
+component will not be included in the recommendation.    
+Title 
+Concise description for the recommendation's intended configuration.  
+Assessment Status 
+An assessment status is included for every recommendation. The assessment status 
+indicates whether the given recommendation can be automated or requires manual 
+steps to implement. Both statuses are equally important and are determined and 
+supported as defined below
+
+*Prompt Type*
+chain-of-thought
+*LLM Output*
+- Container User:
+  - Ensure that a user for the container has been created (Manual)
+- Base Image Trust:
+  - Ensure that containers use only trusted base images (Manual)
+- Package Verification:
+  - Ensure that unnecessary packages are not installed in the container (Manual)
+- Secrets Management:
+  - Ensure Content trust for Docker is Enabled (Manual)
+- Healthcheck:
+  - Ensure that HEALTHCHECK instructions have been added to container images (Manual)
+- COPY:
+  - Ensure that COPY is used instead of ADD in Dockerfiles (Manual)
+- Secrets:
+  - Ensure that secrets are not stored in Dockerfiles (Manual)
+- Healthcheck:
+  - Ensure that only verified packages are installed (Manual)
+- Container Runtime Configuration:
+  - Ensure that swarm mode is not Enabled, if not needed (Manual)
+- System Configuration:
+  - Ensure that the host's process namespace is not shared (Manual)
+- Network Configuration:
+  - Ensure that the host's network namespace is not shared (Manual)
+- Security:
+  - Ensure that Docker socket is not mounted inside any containers (Manual)
+- Container Security:
+  - Ensure that container health is checked at runtime (Manual)
+- General:
+  - Ensure that the host's user namespaces are not shared (Manual)
+- Security Operations:
+  - Ensure that image sprawl is avoided (Manual)
+- Security:
+  - Ensure that container sprawl is avoided (Manual)
+- Security:
+  - Ensure that swarm manager is run in auto-lock mode (Manual)
+- Security:
+  - Ensure that node certificates are rotated as appropriate (Manual)
+- Security:
+  - Ensure that CA certificates are rotated as appropriate (Manual)
+- Security:
+  - Ensure that management plane traffic is separated from data plane traffic (Manual)

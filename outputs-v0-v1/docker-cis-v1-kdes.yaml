@@ -1,0 +1,40 @@
+- Container User:
+  - Ensure that a user for the container has been created (Manual)
+- Base Image Trust:
+  - Ensure that containers use only trusted base images (Manual)
+- Package Verification:
+  - Ensure that unnecessary packages are not installed in the container (Manual)
+- Secrets Management:
+  - Ensure Content trust for Docker is Enabled (Manual)
+- Healthcheck:
+  - Ensure that HEALTHCHECK instructions have been added to container images (Manual)
+- COPY:
+  - Ensure that COPY is used instead of ADD in Dockerfiles (Manual)
+- Secrets:
+  - Ensure that secrets are not stored in Dockerfiles (Manual)
+- Healthcheck:
+  - Ensure that only verified packages are installed (Manual)
+- Container Runtime Configuration:
+  - Ensure that swarm mode is not Enabled, if not needed (Manual)
+- System Configuration:
+  - Ensure that the host's process namespace is not shared (Manual)
+- Network Configuration:
+  - Ensure that the host's network namespace is not shared (Manual)
+- Security:
+  - Ensure that Docker socket is not mounted inside any containers (Manual)
+- Container Security:
+  - Ensure that container health is checked at runtime (Manual)
+- General:
+  - Ensure that the host's user namespaces are not shared (Manual)
+- Security Operations:
+  - Ensure that image sprawl is avoided (Manual)
+- Security:
+  - Ensure that container sprawl is avoided (Manual)
+- Security:
+  - Ensure that swarm manager is run in auto-lock mode (Manual)
+- Security:
+  - Ensure that node certificates are rotated as appropriate (Manual)
+- Security:
+  - Ensure that CA certificates are rotated as appropriate (Manual)
+- Security:
+  - Ensure that management plane traffic is separated from data plane traffic (Manual)

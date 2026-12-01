@@ -1,0 +1,14 @@
+- Container User: 1
+- Base Image Trust: 2
+- Package Verification: 3
+- Secrets Management: 4
+- Healthcheck: 5
+- Version Control: 6
+- Account Management: 7
+- Maintain Secure Images: 8
+- Content Trust: 9
+- Use Standard Hardening Configuration Templates: 10
+- Uninstall or Disable Unnecessary Services on Enterprise Assets and Software: 11
+- Perform Automated Vulnerability Scans of Internal Enterprise Assets: 12
+- Verify That Acquired Software is Still Supported: 13
+- Run Docker Content Trust: 14

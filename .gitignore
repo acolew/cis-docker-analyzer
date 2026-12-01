@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+*.spec
+comp5700-venv/
+venv/
+outputs/
+*.zip

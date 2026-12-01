@@ -1,0 +1,12 @@
+- element1:
+  - name: Container User
+  - requirements:
+    - 4.1 Ensure that a user for the container has been created
+- element2:
+  - name: Base Image Trust
+  - requirements:
+    - 4.2 Ensure that containers use only trusted base images
+- element3:
+  - name: Dockerfile Copy Instruction
+  - requirements:
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles

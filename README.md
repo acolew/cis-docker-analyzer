@@ -7,7 +7,7 @@ Automated pipeline that extracts Key Data Elements (KDEs) and security requireme
 | Name | Banner ID | Email |
 | :--- | :--- | :--- |
 | Alexander Withrow | 904363070 | [acw0164@auburn.edu] |
-| Hardy Helms | [Banner ID 2] | [email2@auburn.edu] |
+| Hardy Helms | 904300160 | [hwh0023@auburn.edu] |
 | Andrew Amos | 904286429 | [aja0102@auburn.edu] |
 
 ## LLM Used (Task-1)
@@ -41,7 +41,7 @@ Automated pipeline that extracts Key Data Elements (KDEs) and security requireme
 3. Ensure `hadolint` is installed on your `PATH`, and set your HuggingFace token (`HF_TOKEN`) after accepting the Gemma-3-1B license on HuggingFace.
 4. Run the binary with two CIS PDFs and `dockerfiles.zip`:
    ```bash
-   ./dist/cis-docker-analyzer docker-cis-v0.pdf docker-cis-v1.pdf dockerfiles.zip
+   ./dist/cis-docker-analyzer/cis-docker-analyzer docker-cis-v0.pdf docker-cis-v1.pdf dockerfiles.zip
    ```
 5. Run all 13 unit tests:
    ```bash

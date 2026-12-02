@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 import zipfile
@@ -22,13 +23,13 @@ NO_MAPPING_FOUND = "NO MAPPING FOUND"
 # Mapping of Dockerfile-related CIS Docker Benchmark rules/keywords to Hadolint rule IDs.
 CIS_TO_HADOLINT_RULES: list[tuple[tuple[str, ...], list[str]]] = [
     (("4.1", "user for the container", "container user", "non-root", "root user"), ["DL3002"]),
-    (("4.2", "trusted base image", "base image", "tag", "latest"), ["DL3006", "DL3007"]),
-    (("4.3", "unnecessary packages", "no-install-recommends", "clean"), ["DL3009", "DL3015"]),
+    (("4.2", "trusted base image", "base image"), ["DL3006", "DL3007"]),
+    (("4.3", "unnecessary packages", "no-install-recommends"), ["DL3009", "DL3015"]),
     (("4.4", "security patches", "pinning", "pinned version", "package version"), ["DL3008", "DL3018", "DL3033"]),
-    (("4.7", "update instructions", "apt-get update", "apk update"), ["DL3009", "DL3014", "DL3017"]),
+    (("4.6", "healthcheck"), ["DL3057", "DL3012"]),
+    (("4.7", "update instructions", "apt-get update", "apk update"), ["DL3009", "DL3014"]),
     (("4.9", "copy is used instead of add", "copy instead of add", "copy instruction"), ["DL3020"]),
-    (("4.10", "secrets", "credentials", "password", "ssh"), ["DL3001", "DL3028"]),
-    (("4.11", "verified packages", "package verification", "gpg"), ["DL3008", "DL3018", "DL3019", "DL3033"]),
+    (("4.11", "verified packages", "package verification", "gpg"), ["DL3008", "DL3018", "DL3033"]),
 ]
 
 CSV_COLUMNS = ["FilePath", "DefaultSeverity", "RULEID", "COUNT"]
@@ -71,7 +72,8 @@ def map_differences_to_hadolint_rules(
     combined_text = "\n".join(combined_lines).lower()
     mapped_rules: list[str] = []
     for keywords, rules in CIS_TO_HADOLINT_RULES:
-        if any(kw in combined_text for kw in keywords):
+        # the lookarounds stop "4.1" from also matching 4.10 and 4.11
+        if any(re.search(rf"(?<![\d.]){re.escape(kw)}(?!\d)", combined_text) for kw in keywords):
             for rule in rules:
                 if rule not in mapped_rules:
                     mapped_rules.append(rule)
@@ -86,7 +88,7 @@ def map_differences_to_hadolint_rules(
 
 def _default_hadolint_runner(cmd: list[str]) -> subprocess.CompletedProcess:
     """Execute hadolint via subprocess."""
-    return subprocess.run(cmd, capture_output=True, text=True, check=False)
+    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
 
 
 def _discover_dockerfiles(extract_dir: Path) -> list[Path]:
@@ -140,10 +142,16 @@ def run_hadolint_on_zip(
             info for info in all_infos if "dockerfile" in Path(info.filename).name.lower()
         ]
         target_infos = dockerfile_infos if dockerfile_infos else all_infos
+        # unzip once up front, reopening the whole zip for every batch was really slow
+        tmp_dir = tempfile.TemporaryDirectory()
+        tmp_path = Path(tmp_dir.name)
+        resolved_tmp = tmp_path.resolve()
+        print(f"[Task-3] Extracting {len(target_infos)} file(s)...", flush=True)
+        target_files = [Path(zf.extract(info, tmp_path)) for info in target_infos]
 
-    total_files = len(target_infos)
+    total_files = len(target_files)
     batch_size = 100
-    batches = [target_infos[i : i + batch_size] for i in range(0, total_files, batch_size)]
+    batches = [target_files[i : i + batch_size] for i in range(0, total_files, batch_size)]
     max_workers = 1 if command_runner is not None else min(8, os.cpu_count() or 4)
 
     print(
@@ -152,54 +160,44 @@ def run_hadolint_on_zip(
         flush=True,
     )
 
-    def _scan_batch(batch_infos: list[zipfile.ZipInfo]) -> Counter[tuple[str, str, str]]:
+    def _scan_batch(extracted_files: list[Path]) -> Counter[tuple[str, str, str]]:
         local_counts: Counter[tuple[str, str, str]] = Counter()
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            tmp_path = Path(tmp_dir)
-            resolved_tmp = tmp_path.resolve()
-            extracted_files: list[Path] = []
-            with zipfile.ZipFile(zip_path, "r") as zf:
-                for info in batch_infos:
-                    out = Path(zf.extract(info, tmp_path))
-                    if out.is_file():
-                        extracted_files.append(out)
+        if not extracted_files:
+            return local_counts
 
-            if not extracted_files:
-                return local_counts
+        cmd = ["hadolint", "--format", "json", *[str(p) for p in extracted_files]]
+        proc = runner(cmd)
+        stdout = (proc.stdout or "").strip()
+        if not stdout:
+            return local_counts
 
-            cmd = ["hadolint", "--format", "json", *[str(p) for p in extracted_files]]
-            proc = runner(cmd)
-            stdout = (proc.stdout or "").strip()
-            if not stdout:
-                return local_counts
+        try:
+            findings = json.loads(stdout)
+        except json.JSONDecodeError:
+            return local_counts
 
-            try:
-                findings = json.loads(stdout)
-            except json.JSONDecodeError:
-                return local_counts
+        if not isinstance(findings, list):
+            return local_counts
 
-            if not isinstance(findings, list):
-                return local_counts
+        default_rel = extracted_files[0].relative_to(tmp_path).as_posix()
+        for finding in findings:
+            rule_id = str(finding.get("code", "")).strip()
+            severity = str(finding.get("level", "info")).strip()
+            if not rule_id:
+                continue
+            if not run_all_rules and rule_id not in allowed_rules:
+                continue
 
-            default_rel = extracted_files[0].relative_to(tmp_path).as_posix()
-            for finding in findings:
-                rule_id = str(finding.get("code", "")).strip()
-                severity = str(finding.get("level", "info")).strip()
-                if not rule_id:
-                    continue
-                if not run_all_rules and rule_id not in allowed_rules:
-                    continue
+            raw_file = finding.get("file")
+            if raw_file:
+                try:
+                    rel_path = Path(raw_file).resolve().relative_to(resolved_tmp).as_posix()
+                except ValueError:
+                    rel_path = str(raw_file)
+            else:
+                rel_path = default_rel
 
-                raw_file = finding.get("file")
-                if raw_file:
-                    try:
-                        rel_path = Path(raw_file).resolve().relative_to(resolved_tmp).as_posix()
-                    except ValueError:
-                        rel_path = str(raw_file)
-                else:
-                    rel_path = default_rel
-
-                local_counts[(rel_path, severity, rule_id)] += 1
+            local_counts[(rel_path, severity, rule_id)] += 1
         return local_counts
 
     completed_files = 0
@@ -213,6 +211,7 @@ def run_hadolint_on_zip(
                     f"[Task-3] Progress: {completed_files}/{total_files} Dockerfile(s) scanned",
                     flush=True,
                 )
+    tmp_dir.cleanup()
 
     rows = [
         {

@@ -1,40 +1,129 @@
-- Container User:
-  - Ensure that a user for the container has been created (Manual)
-- Base Image Trust:
-  - Ensure that containers use only trusted base images (Manual)
-- Package Verification:
-  - Ensure that unnecessary packages are not installed in the container (Manual)
-- Secrets Management:
-  - Ensure Content trust for Docker is Enabled (Manual)
-- Healthcheck:
-  - Ensure that HEALTHCHECK instructions have been added to container images (Manual)
-- COPY:
-  - Ensure that COPY is used instead of ADD in Dockerfiles (Manual)
-- Secrets:
-  - Ensure that secrets are not stored in Dockerfiles (Manual)
-- Healthcheck:
-  - Ensure that only verified packages are installed (Manual)
-- Container Runtime Configuration:
-  - Ensure that swarm mode is not Enabled, if not needed (Manual)
-- System Configuration:
-  - Ensure that the host's process namespace is not shared (Manual)
-- Network Configuration:
-  - Ensure that the host's network namespace is not shared (Manual)
-- Security:
-  - Ensure that Docker socket is not mounted inside any containers (Manual)
-- Container Security:
-  - Ensure that container health is checked at runtime (Manual)
-- General:
-  - Ensure that the host's user namespaces are not shared (Manual)
-- Security Operations:
-  - Ensure that image sprawl is avoided (Manual)
-- Security:
-  - Ensure that container sprawl is avoided (Manual)
-- Security:
-  - Ensure that swarm manager is run in auto-lock mode (Manual)
-- Security:
-  - Ensure that node certificates are rotated as appropriate (Manual)
-- Security:
-  - Ensure that CA certificates are rotated as appropriate (Manual)
-- Security:
-  - Ensure that management plane traffic is separated from data plane traffic (Manual)
+- element1:
+  - name: Content Trust
+  - requirements:
+    - Ensure a user for the container has been created (Manual)
+    - Ensure that containers use only trusted base images (Manual)
+    - Ensure that unnecessary packages are not installed in the container (Manual)
+    - Ensure that images are scanned and rebuilt to include security patches (Manual)
+    - Use proper base images and appropriate build files
+    - '{''Ensure that the Dockerfile for each container image contains the information
+      below'': [''USER <username or ID>'']}'
+    - Enable Content trust for Docker
+    - Verify that the version of all software acquired from outside your organization
+      is still supported
+    - Use processes and tools to assign and manage authorization to credentials for
+      user accounts, including administrator accounts, as well as service accounts,
+      to enterprise assets and software.
+    - Use standard, industry-recommended hardening configuration templates for application
+      infrastructure.
+    - Use standard, industry-recommended hardening configuration templates for application
+      infrastructure components.
+    - Use standard, industry-recommended hardening configuration templates for application
+      infrastructure components.
+    - Use standard, industry-recommended hardening configuration templates for application
+      infrastructure components.
+    - Maintain secure images or templates for all systems in the enterprise based
+      on the organization's approved configuration standards.
+    - Any new system deployment or existing system that becomes compromised should
+      be imaged using one of those images or templates.
+    - Scan images for vulnerabilities
+    - Rebuild images to include security patches
+    - Review what Docker images are present on the host
+    - Review the origin of each image and review its contents in line with your organization's
+      security policy.
+    - Ensure that unnecessary packages are not installed in the container
+    - Ensure that containers are restarted to include updated images.
+    - Ensure that a user for the container has been created (Manual)
+    - Use standard hardening configuration templates for application infrastructure.
+    - Use standard, industry-recommended hardening configuration templates for application
+      infrastructure components.
+    - Use standard, industry-recommended hardening configuration templates for application
+      infrastructure components.
+    - Verify that the version of all software acquired from outside your organization
+      is still supported
+    - Enable Content trust for Docker
+    - Verify that the version of all software acquired from outside your organization
+      is still supported
+    - Enabled by default
+    - Requires following trust procedures
+    - Enabled by default
+    - Requires following trust procedures
+    - Content Trust - Ensure that Content trust is enabled (Manual)
+- element2:
+  - name: Container User
+  - requirements:
+    - 4.1 Ensure that a user for the container has been created
+    - Containers should not run as root
+    - Container User - Ensure that a user for the container has been created (Manual)
+- element3:
+  - name: Dockerfile Copy Instruction
+  - requirements:
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles
+- element4:
+  - name: Unnecessary Packages
+  - requirements:
+    - Containers should have as small a footprint as possible
+    - Should not contain unnecessary software packages
+- element5:
+  - name: Image Scanning
+  - requirements:
+    - Regularly scan images for vulnerabilities
+    - Use vulnerability scanning tools
+- element6:
+  - name: Automated Vulnerability Scans
+  - requirements:
+    - Conduct automated vulnerability scans of internal enterprise assets
+- element7:
+  - name: Version Control
+  - requirements:
+    - Use standard hardening configuration templates
+    - Maintain secure images
+    - Version Control - Use processes and tools to assign and manage authorization
+      to credentials for user accounts, including administrator accounts, as well
+      as service accounts to enterprise assets and software.
+    - Version Control - Use processes and tools to assign and manage authorization
+      to credentials for user accounts, including administrator accounts, as well
+      as service accounts to enterprise assets and software.
+- element8:
+  - name: Uninstall Unnecessary Services
+  - requirements:
+    - Uninstall or disable unnecessary services on enterprise assets and software
+- element9:
+  - name: Container Rebuild
+  - requirements:
+    - Rebuild images to include security patches
+- element10:
+  - name: Controlled Use of Administrative Privileges
+  - requirements:
+    - Controlled Use of Administrative Privileges - Controlled Use of Administrative
+      Privileges
+- element11:
+  - name: Account Management
+  - requirements:
+    - Account Management - Use processes and tools to assign and manage authorization
+      to credentials for user accounts, including administrator accounts, as well
+      as service accounts to enterprise assets and software.
+    - Account Management - Use processes and tools to assign and manage authorization
+      to credentials for user accounts, including administrator accounts, as well
+      as service accounts to enterprise assets and software.
+- element12:
+  - name: Security Images
+  - requirements:
+    - Security Images - Maintain secure images or templates for all systems in the
+      enterprise based on the organization's approved configuration standards.
+    - Security Images - Maintain secure images or templates for all systems in the
+      enterprise based on the organization's approved configuration standards.
+    - Security Images - Maintain secure images or templates for all systems in the
+      enterprise based on the organization's approved configuration standards.
+- element13:
+  - name: Package Verification
+  - requirements:
+    - Package Verification - Ensure that containers use only trusted base images (Manual)
+    - Package Verification - Ensure that containers use only trusted base images (Manual)
+    - Package Verification - Ensure that containers use only trusted base images (Manual)
+- element14:
+  - name: Healthcheck
+  - requirements:
+    - Healthcheck - Ensure that containers use only trusted base images (Manual)
+    - Healthcheck - Ensure that containers use only trusted base images (Manual)
+    - Healthcheck - Ensure that containers use only trusted base images (Manual)

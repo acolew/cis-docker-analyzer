@@ -1,20 +1,43 @@
-Base Image Trust,Ensure that containers use only trusted base images (Manual)
-COPY,Ensure that COPY is used instead of ADD in Dockerfiles (Manual)
-Container Runtime Configuration,Ensure that swarm mode is not Enabled, if not needed (Manual)
-Container Security,Ensure that container health is checked at runtime (Manual)
-Container User,Ensure that a user for the container has been created (Manual)
-General,Ensure that the host's user namespaces are not shared (Manual)
-Healthcheck,Ensure that HEALTHCHECK instructions have been added to container images (Manual)
-Healthcheck,Ensure that only verified packages are installed (Manual)
-Network Configuration,Ensure that the host's network namespace is not shared (Manual)
-Package Verification,Ensure that unnecessary packages are not installed in the container (Manual)
-Secrets,Ensure that secrets are not stored in Dockerfiles (Manual)
-Secrets Management,Ensure Content trust for Docker is Enabled (Manual)
-Security,Ensure that CA certificates are rotated as appropriate (Manual)
-Security,Ensure that Docker socket is not mounted inside any containers (Manual)
-Security,Ensure that container sprawl is avoided (Manual)
-Security,Ensure that management plane traffic is separated from data plane traffic (Manual)
-Security,Ensure that node certificates are rotated as appropriate (Manual)
-Security,Ensure that swarm manager is run in auto-lock mode (Manual)
-Security Operations,Ensure that image sprawl is avoided (Manual)
-System Configuration,Ensure that the host's process namespace is not shared (Manual)
+Account Management,Account Management - Use processes and tools to assign and manage authorization to credentials for user accounts, including administrator accounts, as well as service accounts to enterprise assets and software.
+Automated Vulnerability Scans,Conduct automated vulnerability scans of internal enterprise assets
+Container Image Security,Images should be rebuilt to include security patches
+Container Rebuild,Rebuild images to include security patches
+Container User,Container User - Ensure that a user for the container has been created (Manual)
+Content Trust,Any new system deployment or existing system that becomes compromised should be imaged using one of those images or templates.
+Content Trust,Content Trust - Ensure that Content trust is enabled (Manual)
+Content Trust,Enable Content trust for Docker
+Content Trust,Ensure a user for the container has been created (Manual)
+Content Trust,Ensure that a user for the container has been created (Manual)
+Content Trust,Ensure that containers are restarted to include updated images.
+Content Trust,Ensure that containers use only trusted base images (Manual)
+Content Trust,Ensure that images are scanned and rebuilt to include security patches (Manual)
+Content Trust,Ensure that unnecessary packages are not installed in the container
+Content Trust,Ensure that unnecessary packages are not installed in the container (Manual)
+Content Trust,Maintain secure images or templates for all systems in the enterprise based on the organization's approved configuration standards.
+Content Trust,Rebuild images to include security patches
+Content Trust,Requires following trust procedures
+Content Trust,Requires user to follow trust procedures
+Content Trust,Review the origin of each image and review its contents in line with your organization's security policy.
+Content Trust,Review what Docker images are present on the host
+Content Trust,Scan images for vulnerabilities
+Content Trust,Use processes and tools to assign and manage authorization to credentials for user accounts, including administrator accounts, as well as service accounts, to enterprise assets and software.
+Content Trust,Use proper base images and appropriate build files
+Content Trust,Use standard hardening configuration templates for application infrastructure.
+Content Trust,Use standard, industry-recommended hardening configuration templates for application infrastructure components.
+Content Trust,Use standard, industry-recommended hardening configuration templates for application infrastructure.
+Content Trust,Verify that the version of all software acquired from outside your organization is still supported
+Content Trust,{'Ensure that the Dockerfile for each container image contains the information below': ['USER <username or ID>']}
+Controlled Use of Administrative Privileges,Controlled Use of Administrative Privileges - Controlled Use of Administrative Privileges
+Healthcheck,Healthcheck - Ensure that containers use only trusted base images (Manual)
+Image Scanning,Images should be scanned frequently
+Image Scanning,Regularly scan images for vulnerabilities
+Image Scanning,Scans should include authenticated and unauthenticated scans
+Image Scanning,Use vulnerability scanning tools
+Package Verification,Package Verification - Ensure that containers use only trusted base images (Manual)
+Security Images,Security Images - Maintain secure images or templates for all systems in the enterprise based on the organization's approved configuration standards.
+Uninstall Unnecessary Services,Uninstall or disable unnecessary services on enterprise assets and software
+Unnecessary Packages,Should not contain unnecessary software packages
+Unnecessary Packages,Unnecessary software packages should not be installed
+Version Control,Maintain secure images
+Version Control,Use standard hardening configuration templates
+Version Control,Version Control - Use processes and tools to assign and manage authorization to credentials for user accounts, including administrator accounts, as well as service accounts to enterprise assets and software.

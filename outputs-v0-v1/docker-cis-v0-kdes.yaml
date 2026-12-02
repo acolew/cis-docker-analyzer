@@ -1,14 +1,96 @@
-- Container User: 1
-- Base Image Trust: 2
-- Package Verification: 3
-- Secrets Management: 4
-- Healthcheck: 5
-- Version Control: 6
-- Account Management: 7
-- Maintain Secure Images: 8
-- Content Trust: 9
-- Use Standard Hardening Configuration Templates: 10
-- Uninstall or Disable Unnecessary Services on Enterprise Assets and Software: 11
-- Perform Automated Vulnerability Scans of Internal Enterprise Assets: 12
-- Verify That Acquired Software is Still Supported: 13
-- Run Docker Content Trust: 14
+- element1:
+  - name: Container User
+  - requirements:
+    - 4.1 Ensure that a user for the container has been created
+    - Containers should not run as root
+    - 4.1 Ensure that a user for the container has been created
+    - 4.1 Ensure that a user for the container has been created
+    - 4.1 Ensure that a user for the container has been created
+    - 4.1 Ensure that a user for the container has been created
+- element2:
+  - name: Dockerfile Copy Instruction
+  - requirements:
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles
+    - 4.9 Ensure that COPY is used instead of ADD in Dockerfiles
+- element3:
+  - name: Content Trust
+  - requirements:
+    - Enabled by default
+    - Requires user to follow trust procedures
+    - Enabled by default
+    - Requires user to follow trust procedures
+    - Enabled by default
+    - Requires user to follow trust procedures
+    - Enabled by default
+    - Requires user to follow trust procedures
+    - Enabled by default
+    - Requires user to follow trust procedures
+- element4:
+  - name: Unnecessary Packages
+  - requirements:
+    - Containers should have as small a footprint as possible
+    - Unnecessary software packages should not be installed
+    - Containers should have as small a footprint as possible
+    - Unnecessary software packages should not be installed
+    - Containers should have as small a footprint as possible
+    - Unnecessary software packages should not be installed
+    - Containers should have as small a footprint as possible
+    - Unnecessary software packages should not be installed
+    - Containers should have as small a footprint as possible
+- element5:
+  - name: Image Scanning
+  - requirements:
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+    - Images should be scanned frequently
+    - Scans should include authenticated and unauthenticated scans
+- element6:
+  - name: Container Image Security
+  - requirements:
+    - Images should be rebuilt to include security patches
+    - Images should be rebuilt to include security patches
+    - Images should be rebuilt to include security patches
+    - Images should be rebuilt to include security patches
+- element7:
+  - name: Base Image Trust
+  - requirements: []
+- element8:
+  - name: Package Verification
+  - requirements: []
+- element9:
+  - name: Secrets Management
+  - requirements: []
+- element10:
+  - name: Healthcheck
+  - requirements: []
+- element11:
+  - name: Version Control
+  - requirements: []
+- element12:
+  - name: Account Management
+  - requirements: []
+- element13:
+  - name: Maintain Secure Images
+  - requirements: []
+- element14:
+  - name: Use Standard Hardening Configuration Templates
+  - requirements: []
+- element15:
+  - name: Uninstall or Disable Unnecessary Services on Enterprise Assets and Software
+  - requirements: []
+- element16:
+  - name: Perform Automated Vulnerability Scans of Internal Enterprise Assets
+  - requirements: []
+- element17:
+  - name: Verify That Acquired Software is Still Supported
+  - requirements: []
+- element18:
+  - name: Run Docker Content Trust
+  - requirements: []

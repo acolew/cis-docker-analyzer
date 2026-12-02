@@ -10,6 +10,8 @@ from typing import Callable, Optional
 import yaml
 from pypdf import PdfReader
 
+from src.comparator import _normalize_kde_structure
+
 DEFAULT_MODEL_ID = "google/gemma-3-1b-it"
 MAX_PDF_BYTES = 50 * 1024 * 1024  # 50 MB safety limit
 MAX_CONTEXT_CHARS = 12000
@@ -35,10 +37,10 @@ def _read_pdf_text(pdf_path: Path) -> str:
 
 def _extract_relevant_sections(text: str, max_chars: int = MAX_CONTEXT_CHARS) -> str:
     """Focus on Section 4 (Container Images and Build File Configuration) when present."""
-    match = re.search(r"(4\s+Container Images and Build File.*)", text, re.DOTALL | re.IGNORECASE)
-    if match:
-        focused = match.group(1)
-        return focused[:max_chars]
+    for match in re.finditer(r"4\s+Container Images and Build File[^\n]*", text, re.IGNORECASE):
+        # skip the table of contents entry (the one with the ..... dots)
+        if "...." not in match.group(0):
+            return text[match.start():][:max_chars]
     return text[:max_chars]
 
 
@@ -168,7 +170,7 @@ def _default_gemma_runner(prompt: str, model_id: str = DEFAULT_MODEL_ID) -> str:
         model = AutoModelForCausalLM.from_pretrained(
             model_id,
             token=token,
-            torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
+            dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
             device_map="auto" if torch.cuda.is_available() else None,
         )
         _MODEL_CACHE[model_id] = (tokenizer, model)
@@ -202,9 +204,14 @@ def _default_gemma_runner(prompt: str, model_id: str = DEFAULT_MODEL_ID) -> str:
 def _parse_yaml_kdes(raw_output: str) -> list[dict]:
     """Parse LLM YAML output into the required nested element list structure."""
     cleaned = raw_output.strip()
-    fence_match = re.search(r"```(?:yaml|yml)?\s*(.*?)```", cleaned, re.DOTALL | re.IGNORECASE)
+    fence_match = re.search(r"```(?:yaml|yml)?\s*(.*?)(?:```|$)", cleaned, re.DOTALL | re.IGNORECASE)
     if fence_match:
         cleaned = fence_match.group(1).strip()
+    # gemma sometimes bolds the names and starts with a sentence before the list
+    cleaned = cleaned.replace("**", "")
+    lines = cleaned.splitlines()
+    list_start = next((i for i, line in enumerate(lines) if line.startswith("- ")), 0)
+    cleaned = "\n".join(lines[list_start:])
 
     try:
         parsed = yaml.safe_load(cleaned)
@@ -227,17 +234,8 @@ def _parse_yaml_kdes(raw_output: str) -> list[dict]:
                 ]
             }
         )
-    if elements:
-        return elements
-
-    return [
-        {
-            "element1": [
-                {"name": "Extracted Security Requirement"},
-                {"requirements": [cleaned[:300] if cleaned else "No output generated"]},
-            ]
-        }
-    ]
+    # nothing usable, the other two prompts still count
+    return elements
 
 
 def extract_kdes_with_llm(
@@ -265,10 +263,10 @@ def extract_kdes_with_llm(
     llm_logs: list[dict] = []
     yaml_paths: list[str] = []
 
-    for doc in (doc1_data, doc2_data):
+    for idx, doc in enumerate((doc1_data, doc2_data), start=1):
         doc_name = doc["name"]
         doc_text = doc["text"]
-        selected_kdes: list[dict] = []
+        merged: dict[str, list[str]] = {}
 
         for prompt_type, builder in prompt_builders:
             print(f"[Task-1] Running {prompt_type} prompt on {doc_name}...", flush=True)
@@ -283,12 +281,18 @@ def extract_kdes_with_llm(
                     "document_name": doc_name,
                 }
             )
-            parsed = _parse_yaml_kdes(raw_response)
-            # Prefer chain-of-thought (final) output when valid, otherwise keep best parsed.
-            if prompt_type == "chain-of-thought" or not selected_kdes:
-                selected_kdes = parsed
+            # keep the KDEs from all three prompts, not just chain-of-thought
+            parsed = _normalize_kde_structure(_parse_yaml_kdes(raw_response))
+            for name, reqs in parsed.items():
+                merged.setdefault(name, [])
+                merged[name] += [r for r in reqs if r not in merged[name]]
 
-        yaml_file = out_path / f"{doc_name}-kdes.yaml"
+        selected_kdes = [
+            {f"element{i}": [{"name": name}, {"requirements": reqs}]}
+            for i, (name, reqs) in enumerate(merged.items(), start=1)
+        ]
+        suffix = f"-{idx}" if doc1_data["name"] == doc2_data["name"] else ""
+        yaml_file = out_path / f"{doc_name}{suffix}-kdes.yaml"
         with yaml_file.open("w", encoding="utf-8") as f:
             yaml.safe_dump(selected_kdes, f, sort_keys=False, allow_unicode=True)
         yaml_paths.append(str(yaml_file))

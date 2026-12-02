@@ -1,18 +1,14 @@
-Account Management
-COPY
-Container Runtime Configuration
-Container Security
-Content Trust
-General
+Automated Vulnerability Scans
+Base Image Trust
+Container Image Security
+Container Rebuild
+Controlled Use of Administrative Privileges
 Maintain Secure Images
-Network Configuration
 Perform Automated Vulnerability Scans of Internal Enterprise Assets
 Run Docker Content Trust
-Secrets
-Security
-Security Operations
-System Configuration
+Secrets Management
+Security Images
+Uninstall Unnecessary Services
 Uninstall or Disable Unnecessary Services on Enterprise Assets and Software
 Use Standard Hardening Configuration Templates
 Verify That Acquired Software is Still Supported
-Version Control
